@@ -55,6 +55,12 @@ fun ClockState.clockMoved(byMillis: Long): ClockState = copy(
     stopwatches = stopwatches.map { watch -> watch.copy(startedAt = watch.startedAt?.plus(byMillis)) },
 )
 
+fun ClockState.dueAlarms(since: Long, now: Long, zone: ZoneId): Set<Long> {
+    val before = Instant.ofEpochMilli(since - 1).atZone(zone)
+    val end = Instant.ofEpochMilli(now).atZone(zone)
+    return alarms.filter { alarm -> alarm.next(before)?.isAfter(end) == false }.map { it.id }.toSet()
+}
+
 fun ClockState.fire(alarmIds: Set<Long>): ClockState = copy(
     alarms = alarms.map { if (it.id in alarmIds) it.afterRinging() else it },
     ringingAlarms = ringingAlarms + alarmIds.filter { id -> alarms.any { it.id == id } },

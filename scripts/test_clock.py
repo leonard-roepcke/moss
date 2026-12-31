@@ -9,6 +9,36 @@ PACKAGE = "io.github.leonardroepcke.clock"
 OPEN = f"am start -W -n {PACKAGE}/.MainActivity"
 
 
+def follow_link(device: Device, link: str) -> None:
+    device.shell(f"am start -W -a android.intent.action.VIEW -d '{link}'")
+    time.sleep(0.5)
+
+
+def set_alarm(device: Device, hour: int, minute: int, label: str) -> None:
+    extra = "android.intent.extra.alarm"
+    values = f"--ei {extra}.HOUR {hour} --ei {extra}.MINUTES {minute} --es {extra}.MESSAGE {label} --ez {extra}.SKIP_UI true"
+    device.shell(f"am start -W -a android.intent.action.SET_ALARM -p {PACKAGE} {values}")
+    time.sleep(0.5)
+
+
+def check_links(device: Device) -> None:
+    follow_link(device, "moss://clock/timer?minutes=12&label=Tea")
+    device.shot("timer-link")
+    filled = device.screen()
+    device.check("a timer link fills in the form", 'text="Tea"' in filled and "12:00" in filled)
+    device.check("a timer link starts nothing", 'resource-id="timer-3"' not in filled)
+    device.tap("start-timer")
+    device.check("a tap starts the linked timer", device.find("timer-3") is not None)
+    set_alarm(device, 6, 45, "Gym")
+    device.shot("alarm-intent")
+    device.check("SET_ALARM fills in the form", 'text="Gym"' in device.screen())
+    device.tap("Cancel")
+    device.check("SET_ALARM saves nothing by itself", "06:45" not in device.screen())
+    follow_link(device, "moss://clock/alarm?time=05:15&label=Train")
+    device.tap("Save")
+    device.check("a tap saves the linked alarm", device.find("05:15") is not None)
+
+
 def times(device: Device) -> list[str]:
     return re.findall(r'text="((?:\d+:)?\d\d:\d\d(?:\.\d\d)?)"', device.screen())
 
@@ -29,6 +59,7 @@ def main() -> None:
     device.shot("timers")
     device.check("two timers run at once", device.find("timer-1") is not None and device.find("timer-2") is not None)
     device.shell("input keyevent KEYCODE_HOME")
+    time.sleep(2)
     device.shell(f"am kill {PACKAGE}")
     device.shell(OPEN)
     device.check("timers survive the app being killed", device.find("timer-2") is not None)
@@ -45,6 +76,8 @@ def main() -> None:
     device.tap("Save")
     device.check("an alarm is saved", device.find("07:00") is not None)
     device.shot("alarms")
+
+    check_links(device)
 
     device.tap("tab-0")
     device.tap("digits")
@@ -67,4 +100,5 @@ def main() -> None:
     raise SystemExit(len(device.failures))
 
 
-main()
+if __name__ == "__main__":
+    main()

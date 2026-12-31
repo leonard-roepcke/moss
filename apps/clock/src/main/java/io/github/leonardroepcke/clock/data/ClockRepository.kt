@@ -20,7 +20,7 @@ import kotlin.math.abs
 class ClockRepository(private val context: Context, private val onChange: (ClockState) -> Unit) {
     private val storage = context.createDeviceProtectedStorageContext()
     private val file = AtomicFile(File(storage.filesDir, "clock.json"))
-    private val base = storage.getSharedPreferences("base", Context.MODE_PRIVATE)
+    private val base by lazy { storage.getSharedPreferences("base", Context.MODE_PRIVATE) }
     private val writer = Executors.newSingleThreadExecutor()
     private val current = MutableStateFlow(load())
 
@@ -29,7 +29,13 @@ class ClockRepository(private val context: Context, private val onChange: (Clock
     fun update(change: (ClockState) -> ClockState) {
         current.update(change)
         writer.execute(::save)
-        onChange(current.value)
+        refresh()
+    }
+
+    fun refresh() = writer.execute { onChange(current.value) }
+
+    fun settle() {
+        writer.submit { }.get()
     }
 
     fun rememberClock() {

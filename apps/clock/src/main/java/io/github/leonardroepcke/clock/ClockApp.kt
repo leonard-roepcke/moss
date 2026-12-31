@@ -12,12 +12,13 @@ class ClockApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        val scheduler = Scheduler(this)
-        val notices = Notices(this)
+        val scheduler by lazy { Scheduler(this) }
+        val notices by lazy { Notices(this) }
         repository = ClockRepository(this) { state ->
             scheduler.plan(state)
             notices.showTimers(state)
         }
+        repository.refresh()
     }
 }
 
