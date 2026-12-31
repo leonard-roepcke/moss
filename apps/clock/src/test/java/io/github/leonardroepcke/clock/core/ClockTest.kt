@@ -1,5 +1,7 @@
 package io.github.leonardroepcke.clock.core
 
+import io.github.leonardroepcke.clock.data.decodeState
+import io.github.leonardroepcke.clock.data.encodeState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -84,5 +86,31 @@ class ClockTest {
         assertEquals("00:01", countdownText(1))
         assertEquals("1:00:00", countdownText(3_600_000))
         assertEquals("01:02.34", stopwatchText(62_345))
+    }
+
+
+    @Test
+    fun typedDigitsFillFromTheRight() {
+        assertEquals(90_000, digitsToMillis("130"))
+        assertEquals(3_600_000, digitsToMillis("10000"))
+    }
+
+    @Test
+    fun snoozeSilencesEverythingAndRingsAgainLater() {
+        val state = ClockState().addAlarm(Alarm(0, "Wake up", LocalTime.of(7, 0))).fire(setOf(1)).snooze(600_000, 5_000)
+        assertTrue(state.ringingLabels(5_000).isEmpty())
+        assertEquals(false, state.alarms.single().enabled)
+        assertEquals(listOf("Wake up"), state.ringingLabels(605_000))
+    }
+
+    @Test
+    fun theSavedStateIsReadBackUnchanged() {
+        val state = ClockState()
+            .addAlarm(Alarm(0, "Uni", LocalTime.of(7, 30), setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)))
+            .addTimer("Tea", 180_000, 5)
+            .addTimer("Paused", 60_000, 5).changeTimer(3) { it.pause(10) }
+            .addStopwatch("Run", 7).changeStopwatch(4) { it.lap(100) }
+            .fire(setOf(1))
+        assertEquals(state, decodeState(encodeState(state)))
     }
 }

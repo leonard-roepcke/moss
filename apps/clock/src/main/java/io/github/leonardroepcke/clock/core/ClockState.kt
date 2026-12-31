@@ -7,6 +7,7 @@ data class ClockState(
     val alarms: List<Alarm> = emptyList(),
     val timers: List<Timer> = emptyList(),
     val stopwatches: List<Stopwatch> = emptyList(),
+    val ringingAlarms: Set<Long> = emptySet(),
     val nextId: Long = 1,
 )
 
@@ -39,6 +40,7 @@ fun ClockState.remove(id: Long): ClockState = copy(
     alarms = alarms.filter { it.id != id },
     timers = timers.filter { it.id != id },
     stopwatches = stopwatches.filter { it.id != id },
+    ringingAlarms = ringingAlarms - id,
 )
 
 fun ClockState.upcoming(now: Long, zone: ZoneId): List<Ring> {
@@ -52,3 +54,20 @@ fun ClockState.clockMoved(byMillis: Long): ClockState = copy(
     timers = timers.map { timer -> timer.copy(endsAt = timer.endsAt?.plus(byMillis)) },
     stopwatches = stopwatches.map { watch -> watch.copy(startedAt = watch.startedAt?.plus(byMillis)) },
 )
+
+fun ClockState.fire(alarmIds: Set<Long>): ClockState = copy(
+    alarms = alarms.map { if (it.id in alarmIds) it.afterRinging() else it },
+    ringingAlarms = ringingAlarms + alarmIds.filter { id -> alarms.any { it.id == id } },
+)
+
+fun ClockState.ringingLabels(now: Long): List<String> =
+    alarms.filter { it.id in ringingAlarms }.map { it.label.ifBlank { "Alarm" } } +
+        timers.filter { it.ringing(now) }.map { it.label.ifBlank { "Timer" } }
+
+fun ClockState.silence(now: Long): ClockState = copy(
+    ringingAlarms = emptySet(),
+    timers = timers.map { if (it.ringing(now)) it.reset() else it },
+)
+
+fun ClockState.snooze(lengthMillis: Long, now: Long): ClockState =
+    ringingLabels(now).fold(silence(now)) { state, label -> state.addTimer(label, lengthMillis, now) }

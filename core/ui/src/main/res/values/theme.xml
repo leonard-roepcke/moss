@@ -1,0 +1,6 @@
+<resources>
+    <color name="moss_background">#F3EFE6</color>
+    <style name="Theme.Moss" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/moss_background</item>
+    </style>
+</resources>

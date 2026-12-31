@@ -1,3 +1,28 @@
 <resources>
     <string name="app_name">Clock</string>
+    <string name="alarms">Alarms</string>
+    <string name="timers">Timers</string>
+    <string name="stopwatches">Stopwatches</string>
+    <string name="timer">Timer</string>
+    <string name="stopwatch">Stopwatch</string>
+    <string name="alarm">Alarm</string>
+    <string name="channel_ringing">Ringing alarms and timers</string>
+    <string name="channel_running">Running timers</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="pause">Pause</string>
+    <string name="reset">Reset</string>
+    <string name="lap">Lap</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="snooze">Snooze 10 min</string>
+    <string name="one_minute_more">+1 min</string>
+    <string name="name_optional">Name (optional)</string>
+    <string name="new_alarm">New alarm</string>
+    <string name="new_stopwatch">New stopwatch</string>
+    <string name="type_time">Time, 130 is 1:30</string>
+    <string name="minutes">%1$d min</string>
+    <string name="once">Once</string>
+    <string name="no_alarms">No alarms yet</string>
 </resources>
