@@ -1,0 +1,7 @@
+[
+  {"name": "Dayblock", "summary": "Calendar with time blocks", "package": "io.github.leonardroepcke.dayblock", "repo": "leonard-roepcke/dayblock", "signer": "f88faa59dfb2035b40d7c3cf7ae558d19a2bec01b4add69f428a81fedbfdf693"},
+  {"name": "Mossmail", "summary": "Mail for Gmail and IMAP", "package": "io.github.leonardroepcke.mossmail", "repo": "leonard-roepcke/mossmail", "signer": "a6aaae65b89bf96d8b001a996e6e2843aee6e705ccd29583db0e929b75525899"},
+  {"name": "Fallow", "summary": "Screen time and app limits", "package": "io.github.leonardroepcke.fallow", "repo": "leonard-roepcke/fallow", "signer": "b69b32583076329b17a3ef929f6995eba68c857c48afe19db6ece2a0a8e29c8f"},
+  {"name": "Term Launcher", "summary": "Home screen in terminal style", "package": "io.github.leonardroepcke.launcher", "repo": "leonard-roepcke/phone-launcher", "signer": "b69b32583076329b17a3ef929f6995eba68c857c48afe19db6ece2a0a8e29c8f"},
+  {"name": "CPR Helper", "summary": "Metronome for resuscitation", "package": "com.leonardroepcke.cprhelper", "repo": "leonard-roepcke/cpr-helper-app", "signer": "57d7d0a08cd110a12826b5add1e52a64f4787ec5f1ddcf09186f64c4101077f5"}
+]

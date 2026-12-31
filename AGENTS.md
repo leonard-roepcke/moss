@@ -3,13 +3,14 @@
 One repo for Leonard's own Android apps (GrapheneOS, Kotlin, Compose, minSdk 29) and the base they share.
 
 ## Layout
-- `build-logic/`: the plugins `moss.app` and `moss.library`. SDK versions, signing, lint and shared dependencies live only here.
+- `build-logic/`: the plugins `moss.app`, `moss.library` and `moss.compose` (library with UI). SDK versions, signing, lint and shared dependencies live only here.
 - `core/ui`: Moss & Night theme and tokens. Every app gets it automatically.
+- `core/net`: HTTP with caching and downloads.
 - `apps/<name>`: one app. Package and application id are `io.github.leonardroepcke.<name>`.
 - `scripts/`: device tests, `python3 scripts/test_<name>.py <serial>`.
 
 ## New app
-Create `apps/<name>/build.gradle.kts` with `plugins { id("moss.app") }`, a manifest and `MainActivity`. Gradle finds the folder by itself. `apps/clock` is the example.
+Create `apps/<name>/build.gradle.kts` with `plugins { id("moss.app") }`, a manifest and `MainActivity`. Gradle finds the folder by itself. `apps/clock` is the example. Then list it in `apps/store/src/main/assets/apps.json` with the SHA-256 of its signing certificate; for apps in this repo set `tagPrefix` to `<name>-v`.
 
 ## Rules
 - No comments in code. Max 4 nesting levels, functions fit on one screen, no single-character names except `i`.

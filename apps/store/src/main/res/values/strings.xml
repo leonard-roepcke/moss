@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Moss Store</string>
+    <string name="your_apps">Your apps</string>
+    <string name="refresh">Refresh</string>
+    <string name="offline">Some apps could not be checked. You see the last known versions.</string>
+    <string name="update_all">Update all (%1$d)</string>
+    <string name="update">Update</string>
+    <string name="install">Install</string>
+    <string name="open">Open</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="version_change">%1$s, new: %2$s</string>
+    <string name="version_installed">%1$s installed</string>
+    <string name="version_available">%1$s, %2$.1f MB</string>
+    <string name="not_released">Not released yet</string>
+    <string name="updates">Updates</string>
+    <string name="update_ready">Confirm the update of %1$s</string>
+</resources>

@@ -1,5 +1,5 @@
 plugins {
-    id("moss.library")
+    id("moss.compose")
 }
 
 dependencies {
