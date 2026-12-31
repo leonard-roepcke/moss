@@ -1,0 +1,144 @@
+<resources>
+    <string name="app_name">Files</string>
+    <string name="save_to_files">Save to Files</string>
+    <string name="internal_storage">Internal storage</string>
+    <string name="downloads">Downloads</string>
+    <string name="documents">Documents</string>
+    <string name="pictures">Pictures</string>
+    <string name="search">Search</string>
+    <string name="search_files">Search files</string>
+    <string name="recent">Recent</string>
+    <string name="trash">Trash</string>
+    <string name="cancel">Cancel</string>
+    <string name="progress">Copying and moving</string>
+    <string name="back">Back</string>
+    <string name="more">More</string>
+    <string name="close">Close</string>
+    <string name="free_of">%1$s free of %2$s</string>
+    <string name="new_folder">New folder</string>
+    <string name="create">Create</string>
+    <string name="rename">Rename</string>
+    <string name="name">Name</string>
+    <string name="date">Date</string>
+    <string name="size">Size</string>
+    <string name="type">Type</string>
+    <string name="sort_by">Sort by %1$s</string>
+    <string name="show_hidden">Show hidden files</string>
+    <string name="hide_hidden">Hide hidden files</string>
+    <string name="select_all">Select all</string>
+    <string name="share">Share</string>
+    <string name="copy">Copy</string>
+    <string name="move">Move</string>
+    <string name="delete">Delete</string>
+    <string name="zip">Zip</string>
+    <string name="unzip">Unzip</string>
+    <string name="details">Details</string>
+    <string name="undo">Undo</string>
+    <string name="ok">OK</string>
+    <string name="copy_here">Copy here</string>
+    <string name="move_here">Move here</string>
+    <string name="save_here">Save here</string>
+    <string name="choose_folder">Choose a folder</string>
+    <string name="empty_folder">Nothing here yet</string>
+    <string name="unreadable_folder">This folder cannot be opened</string>
+    <string name="no_results">No files found</string>
+    <string name="no_recent">Your latest files will appear here</string>
+    <string name="indexing">Looking through your files</string>
+    <string name="name_not_allowed">This name is not allowed</string>
+    <string name="name_taken">This name already exists here</string>
+    <string name="conflict_title">“%1$s” already exists</string>
+    <string name="conflict_there">Already there: %1$s</string>
+    <string name="conflict_new">New: %1$s</string>
+    <string name="conflict_replace_hint">Replace moves the old one to the trash.</string>
+    <string name="conflict_all">Do this for all %1$d conflicts</string>
+    <string name="keep_both">Keep both</string>
+    <string name="replace">Replace</string>
+    <string name="skip">Skip</string>
+    <string name="unzip_title">Unzip “%1$s”?</string>
+    <string name="unzip_text">The files go into this folder.</string>
+    <string name="no_app">No app can open this file</string>
+    <string name="app_file">Install apps with the Store</string>
+    <string name="failed_title">Not everything worked</string>
+    <string name="failed_full">Not enough space. The original is untouched.</string>
+    <string name="failed_gone">No longer there</string>
+    <string name="failed_denied">Android does not allow this</string>
+    <string name="failed_changed">Changed in the meantime. The original was kept.</string>
+    <string name="failed_copy">The copy was damaged. The original was kept.</string>
+    <string name="failed_archive">This archive is damaged, locked or not supported</string>
+    <string name="failed_unsafe">This archive tries to write outside its folder. Nothing was unpacked.</string>
+    <string name="failed_other">Something went wrong. The original was kept.</string>
+    <string name="cannot_move_here">A folder cannot go into itself</string>
+    <string name="stopped">Stopped</string>
+    <string name="trash_empty">The trash is empty</string>
+    <string name="trash_hint">Deleted forever after 30 days</string>
+    <string name="restore">Restore</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="empty_trash">Empty trash</string>
+    <string name="delete_forever_title">Delete forever?</string>
+    <string name="delete_forever_text">This cannot be undone.</string>
+    <string name="access_title">Your files, in one place</string>
+    <string name="access_text">To show, move and search all files, Files needs access to all files. It has no internet permission, so nothing can leave your phone.</string>
+    <string name="allow_access">Allow access to all files</string>
+    <string name="choose_one">Only choose a folder</string>
+    <string name="limited_hint">Files only sees the folders you choose. Search, trash and moving need access to all files.</string>
+    <string name="add_folder">Add folder</string>
+    <string name="remove_from_list">Remove from list</string>
+    <string name="your_folders">Your folders</string>
+    <string name="location">Location</string>
+    <string name="changed">Changed</string>
+    <string name="action_failed">This did not work</string>
+    <string name="zipped">Zip file created</string>
+    <string name="unzipped">Unzipped</string>
+    <plurals name="items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="copying">
+        <item quantity="one">Copying %1$d item</item>
+        <item quantity="other">Copying %1$d items</item>
+    </plurals>
+    <plurals name="moving">
+        <item quantity="one">Moving %1$d item</item>
+        <item quantity="other">Moving %1$d items</item>
+    </plurals>
+    <plurals name="zipping">
+        <item quantity="one">Zipping %1$d item</item>
+        <item quantity="other">Zipping %1$d items</item>
+    </plurals>
+    <plurals name="unzipping">
+        <item quantity="one">Unzipping</item>
+        <item quantity="other">Unzipping</item>
+    </plurals>
+    <plurals name="saving">
+        <item quantity="one">Saving %1$d file</item>
+        <item quantity="other">Saving %1$d files</item>
+    </plurals>
+    <plurals name="erasing">
+        <item quantity="one">Deleting %1$d item</item>
+        <item quantity="other">Deleting %1$d items</item>
+    </plurals>
+    <plurals name="copied">
+        <item quantity="one">%1$d item copied</item>
+        <item quantity="other">%1$d items copied</item>
+    </plurals>
+    <plurals name="moved">
+        <item quantity="one">%1$d item moved</item>
+        <item quantity="other">%1$d items moved</item>
+    </plurals>
+    <plurals name="saved">
+        <item quantity="one">%1$d file saved</item>
+        <item quantity="other">%1$d files saved</item>
+    </plurals>
+    <plurals name="deleted">
+        <item quantity="one">%1$d item deleted</item>
+        <item quantity="other">%1$d items deleted</item>
+    </plurals>
+    <plurals name="restored">
+        <item quantity="one">%1$d item restored</item>
+        <item quantity="other">%1$d items restored</item>
+    </plurals>
+</resources>
