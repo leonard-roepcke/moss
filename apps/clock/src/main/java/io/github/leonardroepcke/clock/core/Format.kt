@@ -1,0 +1,16 @@
+package io.github.leonardroepcke.clock.core
+
+private const val SECOND = 1000L
+private const val MINUTE = 60L
+private const val HOUR = 3600L
+
+private fun Long.padded() = toString().padStart(2, '0')
+
+private fun clockText(seconds: Long): String {
+    val rest = "${(seconds % HOUR / MINUTE).padded()}:${(seconds % MINUTE).padded()}"
+    return if (seconds >= HOUR) "${seconds / HOUR}:$rest" else rest
+}
+
+fun countdownText(millis: Long): String = clockText((millis.coerceAtLeast(0) + SECOND - 1) / SECOND)
+
+fun stopwatchText(millis: Long): String = "${clockText(millis / SECOND)}.${(millis % SECOND / 10).padded()}"

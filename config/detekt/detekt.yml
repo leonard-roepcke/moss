@@ -1,0 +1,72 @@
+comments:
+  active: false
+
+complexity:
+  NestedBlockDepth:
+    active: true
+    allowedDepth: 4
+  LongMethod:
+    active: true
+    allowedLines: 45
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    active: false
+  TooManyFunctions:
+    active: false
+  LargeClass:
+    active: true
+  CyclomaticComplexMethod:
+    active: true
+    allowedComplexity: 18
+    ignoreAnnotated: ['Composable']
+  ComplexCondition:
+    active: true
+    allowedConditions: 4
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Composable', 'Test']
+  VariableNaming:
+    active: true
+    variablePattern: '(i|[a-z][A-Za-z0-9]+)'
+  FunctionParameterNaming:
+    active: true
+    parameterPattern: '(i|[a-z][A-Za-z0-9]+)'
+  ConstructorParameterNaming:
+    active: true
+    parameterPattern: '(i|[a-z][A-Za-z0-9]+)'
+  LambdaParameterNaming:
+    active: true
+    parameterPattern: '(i|[a-z][A-Za-z0-9]+|_)'
+  TopLevelPropertyNaming:
+    active: true
+    constantPattern: '[A-Z][A-Za-z0-9_]+'
+  MatchingDeclarationName:
+    active: false
+
+style:
+  ForbiddenComment:
+    active: true
+    comments:
+      - value: '[\s\S]*'
+        reason: 'Code explains itself; no comments.'
+  MagicNumber:
+    active: false
+  ReturnCount:
+    active: false
+  MaxLineLength:
+    active: true
+    maxLineLength: 150
+  UnusedPrivateFunction:
+    active: true
+  DestructuringDeclarationWithTooManyEntries:
+    active: false
+  LoopWithTooManyJumpStatements:
+    active: false
+  SerialVersionUIDInSerializableClass:
+    active: false
+
+exceptions:
+  TooGenericExceptionCaught:
+    active: false
