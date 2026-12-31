@@ -27,3 +27,8 @@ Create `apps/<name>/build.gradle.kts` with `plugins { id("moss.app") }`, a manif
 
 ## Commands
 `mise exec -- ./gradlew detekt testDebugUnitTest assembleDebug` with `ANDROID_HOME=~/Android/Sdk`. Test on a headless emulator started with `-read-only`.
+
+Several agents may work at once: run every Gradle call through `scripts/slot.sh build <command>` and every emulator session through `scripts/slot.sh device <command>`. At most two of each run at the same time.
+
+## Release
+Push the tag `<name>-v<version>`. CI tests, signs and publishes the APK; the store finds it by itself.
