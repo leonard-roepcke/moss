@@ -11,6 +11,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.leonardroepcke.cards.core.Draft
 import io.github.leonardroepcke.cards.core.draftFrom
 import io.github.leonardroepcke.cards.remind.ReminderSetting
@@ -18,6 +21,7 @@ import io.github.leonardroepcke.cards.sync.SyncJob
 import io.github.leonardroepcke.cards.ui.CardsUi
 import io.github.leonardroepcke.cards.ui.Incoming
 import io.github.leonardroepcke.moss.ui.MossTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var incoming by mutableStateOf<Incoming?>(null)
@@ -33,6 +37,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         incoming = savedInstanceState?.getStringArray("draft")?.let { Incoming(savedInstanceState.getInt("number"), Draft(it[0], it[1])) }
         if (savedInstanceState == null) receive(intent)
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { cards.repository.keepTrying() } }
         setContent { MossTheme { CardsUi(cards, incoming, refused, ::changeReminder) } }
     }
 

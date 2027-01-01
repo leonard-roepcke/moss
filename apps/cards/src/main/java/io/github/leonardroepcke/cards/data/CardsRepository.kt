@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,6 +63,9 @@ data class CardsState(
 
     val pending: Map<String, AddEvent> by lazy { work.events.filterIsInstance<AddEvent>().associateBy(AddEvent::key) }
 }
+
+private const val FIRST_PAUSE_MILLIS = 10_000L
+private const val LONGEST_PAUSE_MILLIS = 300_000L
 
 data class Link(val repository: String? = null, val syncing: Boolean = false, val offline: Boolean = false, val problem: Problem? = null)
 
@@ -120,6 +124,16 @@ class CardsRepository(private val context: Context) {
             vault.clear()
             prefs.edit().remove("repository").apply()
             connection.value = Link()
+        }
+    }
+
+    suspend fun keepTrying() {
+        var pause = FIRST_PAUSE_MILLIS
+        while (true) {
+            link.first { it.offline }
+            delay(pause)
+            if (link.value.offline) sync()
+            pause = if (link.value.offline) minOf(pause * 2, LONGEST_PAUSE_MILLIS) else FIRST_PAUSE_MILLIS
         }
     }
 

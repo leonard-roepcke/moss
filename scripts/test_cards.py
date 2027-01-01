@@ -187,7 +187,8 @@ def session(device: Device, fake: FakeGitHub) -> None:
     device.tap("close")
     device.shell("input keyevent KEYCODE_HOME")
     time.sleep(1)
-    device.shell(f"am kill {PACKAGE}")
+    device.shell(f"am force-stop {PACKAGE}")
+    device.check("the app was killed", not device.shell(f"pidof {PACKAGE}").strip())
 
 
 def merge(device: Device, fake: FakeGitHub) -> None:
@@ -210,7 +211,7 @@ def merge(device: Device, fake: FakeGitHub) -> None:
     device.check("other files are untouched", fake.files()["subjects/math/shore/cards.md"] == MATH)
 
 
-def look_around(device: Device) -> None:
+def look_around(device: Device, fake: FakeGitHub) -> None:
     device.tap("statistics")
     device.shot("statistics")
     device.tap("all-cards")
@@ -224,7 +225,12 @@ def look_around(device: Device) -> None:
     time.sleep(1)
     device.shell("input keyevent KEYCODE_BACK")
     device.shot("new-card")
+    fake.online = False
     device.tap("save")
+    device.check("waiting changes are shown", device.find("1 change waits for a connection") is not None)
+    fake.online = True
+    arrived = wait_until(lambda: "id: sandbank-in-der-nordsee" in fake.files()["subjects/math/shore/cards.md"], 40)
+    device.check("an open app sends waiting changes when the connection returns, next to the closest card", arrived)
 
 
 def reminder(device: Device) -> None:
@@ -254,8 +260,7 @@ def main() -> None:
     connect(device, fake)
     session(device, fake)
     merge(device, fake)
-    look_around(device)
-    device.check("a new card lands next to its neighbour", wait_until(lambda: "id: sandbank-in-der-nordsee" in fake.files()["subjects/math/shore/cards.md"]))
+    look_around(device, fake)
     reminder(device)
     device.shell("cmd uimode night yes")
     time.sleep(1)
@@ -272,7 +277,8 @@ def main() -> None:
     device.tap("reveal")
     device.shot("steps-answer-dark")
     device.tap("grade-1")
-    learn(device, 2)
+    while device.find("close", 1) and not device.find("finished", 1):
+        learn(device, 2)
     device.check("the session ends", device.find("finished") is not None)
     device.shot("finished-dark")
     device.tap("practise")
