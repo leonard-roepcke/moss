@@ -135,7 +135,7 @@ def poi_kind(tags: dict[str, str]) -> tuple[int, str, str] | None:
             return found
     if not tags.get("name"):
         return None
-    return next(((POI_RANK, label, tags[key].replace("_", " ")) for key, label in OTHER_KINDS.items() if key in tags), None)
+    return next(((POI_RANK, label, tags[key].replace("_", " ")) for key, label in OTHER_KINDS.items() if tags.get(key, "information") != "information"), None)
 
 
 def middle(item) -> tuple[float, float] | None:

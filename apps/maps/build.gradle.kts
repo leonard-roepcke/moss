@@ -24,3 +24,10 @@ dependencies {
     implementation(libs.maps.okhttp)
     testImplementation(libs.json)
 }
+
+tasks.matching { it.name == "stripReleaseDebugSymbols" }.configureEach {
+    doLast {
+        val unstripped = outputs.files.asFileTree.filter { it.length() > 50_000_000 }
+        check(unstripped.isEmpty) { "Native libraries still have debug symbols. Install the NDK version from apps/maps/build.gradle.kts." }
+    }
+}

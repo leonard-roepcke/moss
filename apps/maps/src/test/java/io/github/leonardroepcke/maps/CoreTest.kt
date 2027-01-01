@@ -107,7 +107,8 @@ class CoreTest {
             "Straße" to "strasse",
         )
         same.forEach { (text, folded) -> assertEquals(folded, fold(text)) }
-        assertEquals("uni kon*", matchExpression("Uni Kon"))
+        assertEquals("uni* kon*", matchExpression("Uni Kon"))
+        assertEquals("uni kon", matchExpression("Uni Kon", whole = true))
         assertNull(matchExpression(" -*\" "))
     }
 

@@ -18,8 +18,7 @@ fun fold(text: String): String {
 
 fun matchExpression(query: String, whole: Boolean = false): String? {
     val tokens = fold(query).split(' ').filter(String::isNotBlank)
-    if (tokens.isEmpty()) return null
-    return tokens.withIndex().joinToString(" ") { (i, token) -> if (!whole && i == tokens.lastIndex) "$token*" else token }
+    return tokens.takeIf { it.isNotEmpty() }?.joinToString(" ") { if (whole) it else "$it*" }
 }
 
 fun rankFound(found: List<Found>, query: String, near: LatLon?): List<Found> {

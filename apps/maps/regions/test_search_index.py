@@ -31,6 +31,10 @@ class SearchIndexTest(unittest.TestCase):
             for text in ("munst*", "muenster konstanz", "kirche"):
                 self.assertEqual(sqlite3.connect(target).execute(query, (text,)).fetchall(), [("Münster", 47663400)])
 
+    def test_signs_are_left_out(self) -> None:
+        self.assertIsNone(search_index.poi_kind({"tourism": "information", "name": "Seerundweg"}))
+        self.assertEqual(search_index.poi_kind({"shop": "toys", "name": "Spiel"}), (5, "Shop", "toys"))
+
     def test_kinds_have_folded_words(self) -> None:
         for _, label, words in search_index.KINDS.values():
             self.assertEqual(words, fold(words), label)
