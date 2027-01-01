@@ -32,3 +32,5 @@ Several agents may work at once: run every Gradle call through `scripts/slot.sh 
 
 ## Release
 Push the tag `<name>-v<version>`. CI tests, signs and publishes the APK; the store finds it by itself.
+
+Mosscalc is the exception: its source is private (`~/projects/abacus`). Its APK is built there, signed with the Moss key and uploaded by hand as release `mosscalc-v<version>`.
