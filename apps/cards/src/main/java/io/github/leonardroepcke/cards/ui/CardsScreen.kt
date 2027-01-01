@@ -92,7 +92,7 @@ fun CardScreen(state: CardsState, card: Card, editable: Boolean, onEdit: () -> U
             onDismissRequest = { asking = false },
             containerColor = Moss.colors.surface,
             title = { Text(stringResource(R.string.delete_question)) },
-            confirmButton = { Action(R.string.delete, Modifier.testTag("confirm-delete"), onClick = onDelete) },
+            confirmButton = { Action(R.string.delete, onClick = onDelete) },
             dismissButton = { Action(R.string.cancel) { asking = false } },
         )
     }
