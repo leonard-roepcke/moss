@@ -17,6 +17,10 @@ def label(device: Device, tag: str) -> str:
     return ""
 
 
+def records(device: Device) -> int:
+    return device.screen().count('resource-id="record"')
+
+
 def playing(device: Device) -> bool:
     lines = [line for line in device.shell("dumpsys audio").splitlines() if "USAGE_ALARM" in line and "state:started" in line]
     return bool(lines)
@@ -39,6 +43,7 @@ def main() -> None:
     device.tap("volume")
     device.check("volume goes to maximum", re.search(r"volume is (\d+) in range \[\d+\.\.\1\]", device.shell("cmd media_session volume --stream 4 --get")) is not None)
     time.sleep(3)
+    device.shell("input keyevent KEYCODE_WAKEUP")
 
     device.tap("start")
     device.shot("metronome")
@@ -98,9 +103,15 @@ def main() -> None:
     device.tap("sessions")
     device.check("the protocol was saved", device.find("record") is not None)
     device.shot("sessions")
+    device.check("two sessions are listed", records(device) == 2)
     device.tap("delete")
+    device.shot("delete")
     device.tap("confirm-delete")
-    device.check("a session can be deleted", device.find("record", 1) is None)
+    device.check("one session is deleted, the other stays", records(device) == 1)
+    device.shell("input keyevent KEYCODE_HOME")
+    time.sleep(1)
+    device.shell(OPEN)
+    device.check("reopening always shows the start button", device.find("start") is not None)
 
     crashes = [line for line in device.adb("logcat", "-d", "-b", "crash").decode(errors="replace").splitlines() if PACKAGE in line]
     device.check("no crash", not crashes)

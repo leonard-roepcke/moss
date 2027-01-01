@@ -27,6 +27,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.leonardroepcke.cpr.R
 import io.github.leonardroepcke.cpr.beat.Metronome
@@ -43,6 +45,7 @@ fun CprScreen(metronome: Metronome, store: SessionStore, onStart: (Mode) -> Unit
     val last by metronome.last.collectAsStateWithLifecycle()
     val records by store.records.collectAsStateWithLifecycle()
     var showRecords by rememberSaveable { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { showRecords = false }
     var mode by rememberSaveable { mutableStateOf(store.mode) }
     val choose = { chosen: Mode ->
         mode = chosen
