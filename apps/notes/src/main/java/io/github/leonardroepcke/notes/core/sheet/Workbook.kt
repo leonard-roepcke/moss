@@ -126,8 +126,10 @@ class Workbook private constructor(
 private fun <T> Sequence<T>?.orEmpty(): Sequence<T> = this ?: emptySequence()
 
 private val afterCalculation =
-    setOf("oleSize", "customWorkbookViews", "pivotCaches", "smartTagPr", "smartTagTypes", "webPublishing",
-        "fileRecoveryPr", "webPublishObjects", "extLst")
+    setOf(
+        "oleSize", "customWorkbookViews", "pivotCaches", "smartTagPr", "smartTagTypes", "webPublishing",
+        "fileRecoveryPr", "webPublishObjects", "extLst"
+    )
 
 private fun recalculatedOnLoad(root: XmlElement): XmlElement {
     val existing = root.child("calcPr")

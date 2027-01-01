@@ -45,6 +45,13 @@ class Notes(Device):
             self.shell(f"input keyevent KEYCODE_{key}")
         time.sleep(0.4)
 
+    def hide_keyboard(self) -> None:
+        for _ in range(4):
+            if "mInputShown=true" in self.shell("dumpsys input_method | grep mInputShown"):
+                self.press("BACK")
+                return
+            time.sleep(0.4)
+
     def put(self, name: str, mime: str) -> str:
         self.adb("push", str(RESOURCES / name), f"/sdcard/Download/{name}")
         self.shell(f"content call --method scan_file --uri content://media --arg /sdcard/Download/{name}")
@@ -77,7 +84,7 @@ def test_note(device: Notes) -> None:
     device.write("milk")
     device.press("ENTER")
     device.write("bread")
-    device.press("BACK")
+    device.hide_keyboard()
     left, top, _, _ = device.bounds("editor")
     density = int(re.findall(r"\d+", device.shell("wm density"))[-1]) / 160
     device.shell(f"input tap {left + int(10 * density)} {top + int((8 + 26 + 12) * density)}")
@@ -96,7 +103,7 @@ def test_delete(device: Notes) -> None:
     device.shell(f"am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Shared_text' -n {ACTIVITY}")
     device.check("shared text becomes a note", device.sees("Shared_text"))
     device.tap("more")
-    device.tap("delete")
+    device.tap("Delete")
     device.tap("Undo")
     device.check("delete can be undone", device.sees("Shared_text"))
     device.shell(f"am start -W -a android.intent.action.VIEW -d 'moss://notes/new?text=Offered' -n {ACTIVITY}")
@@ -106,7 +113,7 @@ def test_delete(device: Notes) -> None:
     device.write("bread")
     device.check("search looks into notes", device.sees("Shopping") and not any("Shared" in text for text in device.texts()))
     device.tap("clear-search")
-    device.press("BACK")
+    device.hide_keyboard()
 
 
 def test_word(device: Notes) -> None:
@@ -120,7 +127,7 @@ def test_word(device: Notes) -> None:
     device.write("Cheese")
     device.shot("word")
     time.sleep(2)
-    device.press("BACK")
+    device.hide_keyboard()
     device.tap("back")
     time.sleep(2)
     text = part(device.adb("exec-out", "cat", "/sdcard/Download/trip.docx"), "word/document.xml")
@@ -140,7 +147,7 @@ def test_sheet(device: Notes) -> None:
     device.shot("sheet")
     device.tap("sheet-1")
     device.shot("sheet-2")
-    device.press("BACK")
+    device.hide_keyboard()
     device.tap("back")
     time.sleep(2)
     text = part(device.adb("exec-out", "cat", "/sdcard/Download/budget.xlsx"), "xl/worksheets/sheet1.xml")
@@ -158,12 +165,12 @@ def test_pdf(device: Notes) -> None:
     device.shell(f"input swipe {left + 150} {top + 330} {right - 300} {top + 335} 300")
     device.tap("text-note")
     device.shell(f"input tap {left + 300} {top + 900}")
-    device.bounds("remark")
+    device.sees("Write a note")
     device.write("Ask again")
-    device.tap("done")
+    device.tap("Done")
     device.shot("pdf")
     device.tap("more")
-    device.tap("rotate-page")
+    device.tap("Rotate page 1")
     time.sleep(3)
     device.shot("pdf-turned")
     device.tap("back")

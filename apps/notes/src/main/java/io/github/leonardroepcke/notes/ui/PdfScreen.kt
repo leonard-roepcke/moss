@@ -132,7 +132,7 @@ private fun pageChoices(desk: Desk, session: PdfSession, viewer: PdfViewer): Lis
 private fun penColors(): List<Color> = listOf(Moss.colors.ink, Moss.colors.info, Moss.colors.danger, Moss.colors.success)
 
 @Composable
-private fun highlightColors(): List<Color> = listOf(Moss.colors.warning, Moss.colors.success, Moss.colors.info, Moss.colors.danger)
+private fun highlightColors(): List<Color> = listOf(Moss.colors.highlight.copy(alpha = 1f), Moss.colors.success, Moss.colors.info, Moss.colors.danger)
 
 @Composable
 private fun ColumnScope.PdfPages(session: PdfSession, viewer: PdfViewer, view: PdfView, edits: PdfEdits, editing: Boolean) {

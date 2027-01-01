@@ -67,7 +67,7 @@ abstract class FileSession(val file: OpenedFile, protected val store: FileStore,
         timer?.cancel()
         timer = scope.launch {
             delay(SAVE_DELAY_MILLIS)
-            save(toSource = false)
+            save(toSource = true)
         }
     }
 

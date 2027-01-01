@@ -71,11 +71,9 @@ private val limitNames = mapOf(
 
 @Composable
 fun WordScreen(desk: Desk, session: WordSession) {
-    val history by session.history.collectAsStateWithLifecycle()
+    val history by session.history
     val limits by session.limits.collectAsStateWithLifecycle()
-    val caret by session.caret.collectAsStateWithLifecycle()
     val writer = remember { WordWriter(session) }
-    LaunchedEffect(caret) { caret?.let { writer.moveTo(it.paragraph, it.offset) } }
     val hints =
         listOfNotNull(
             notShown(limitNames.filterKeys { it in limits }.values.toList()),
@@ -179,7 +177,7 @@ private fun ActiveText(paragraph: Paragraph, styled: Styled, style: TextStyle, w
     val range = TextRange(writer.selection.start.coerceIn(1, length), writer.selection.end.coerceIn(1, length))
     BasicTextField(
         TextFieldValue(styled.edit, range, writer.composition?.takeIf { it.end <= length }),
-        { writer.type(paragraph, styled.text, it) },
+        { writer.type(paragraph.id, it) },
         Modifier.fillMaxWidth().focusRequester(focus).testTag("paragraph"),
         textStyle = style,
         cursorBrush = SolidColor(Moss.colors.accent)

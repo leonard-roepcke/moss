@@ -11,10 +11,12 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
+import io.github.leonardroepcke.notes.core.TextChange
 import io.github.leonardroepcke.notes.core.changeBetween
 import io.github.leonardroepcke.notes.core.word.Mark
 import io.github.leonardroepcke.notes.core.word.Paragraph
 import io.github.leonardroepcke.notes.core.word.WordDocument
+import io.github.leonardroepcke.notes.session.Caret
 import io.github.leonardroepcke.notes.session.WordSession
 
 private const val GUARD = "\u200B"
@@ -38,6 +40,8 @@ private fun spanStyle(marks: Set<Mark>) = SpanStyle(
         .takeIf { it.isNotEmpty() }?.let(TextDecoration::combine)
 )
 
+private class Handover(val from: Long, val text: String, val cursor: Int)
+
 class WordWriter(val session: WordSession) {
     var active by mutableStateOf<Long?>(null)
         private set
@@ -47,6 +51,7 @@ class WordWriter(val session: WordSession) {
         private set
     var focusCalls by mutableIntStateOf(0)
         private set
+    private var handover: Handover? = null
     private var pending by mutableStateOf<Map<Mark, Boolean>>(emptyMap())
 
     fun moveTo(paragraph: Long, offset: Int) {
@@ -62,51 +67,61 @@ class WordWriter(val session: WordSession) {
         step()
     }
 
-    fun type(paragraph: Paragraph, old: String, next: TextFieldValue) {
-        if (paragraph.id != active) return
-        if (!next.text.startsWith(GUARD)) {
-            if (next.text == old && selection.collapsed) session.join(paragraph.id) else replaceAll(paragraph, old, next)
+    private fun textOf(id: Long): String = session.history.value?.now?.paragraph(id)?.let(::shownText).orEmpty()
+
+    fun type(id: Long, next: TextFieldValue) {
+        val late = handover
+        if (late != null && id == late.from) return typeLate(late, next)
+        handover = null
+        if (id != active) return
+        val old = textOf(id)
+        if (!next.text.startsWith(GUARD) && next.text == old && selection.collapsed) {
+            session.join(id)?.let { moveTo(it.paragraph, it.offset) }
             return
         }
-        val text = next.text.substring(1)
-        val change = changeBetween(old, text, next.selection.end - 1)
-        if (change == null) {
-            if (next.selection != selection) pending = emptyMap()
-        } else if (change.insert == "\n") {
-            if (change.end > change.start) session.type(paragraph.id, change.start, change.end, "", emptyMap())
-            session.split(paragraph.id, change.start)
-            return
-        } else {
-            session.type(
-                paragraph.id,
-                change.start,
-                change.end,
-                change.insert.replace(GUARD, ""),
-                if (change.insert.isEmpty()) emptyMap() else pending
-            )
-        }
-        selection = next.selection
-        composition = next.composition
+        val guarded = if (next.text.startsWith(GUARD)) 1 else 0
+        val text = next.text.substring(guarded)
+        val change = changeBetween(old, text, (next.selection.end - guarded).coerceAtLeast(0))
+        if (change == null && next.selection != selection) pending = emptyMap()
+        selection = TextRange(next.selection.start + 1 - guarded, next.selection.end + 1 - guarded)
+        composition = next.composition.takeIf { guarded == 1 }
+        if (change != null) enter(id, change)
+        if (active != id) handover = Handover(id, next.text, next.selection.end)
     }
 
-    private fun replaceAll(paragraph: Paragraph, old: String, next: TextFieldValue) {
-        val text = next.text.replace(GUARD, "")
-        val change = changeBetween(old, text, next.selection.end) ?: return
-        session.type(paragraph.id, change.start, change.end, change.insert, emptyMap())
-        selection = TextRange(next.selection.end + 1)
-        composition = null
+    private fun enter(id: Long, change: TextChange) {
+        val lines = change.insert.replace(GUARD, "").split('\n')
+        val first = lines.first()
+        if (first.isNotEmpty() || change.end > change.start) {
+            session.type(id, change.start, change.end, first, if (first.isEmpty()) emptyMap() else pending)
+        }
+        var target = Caret(id, change.start + first.length)
+        lines.drop(1).forEach { line ->
+            target = session.split(target.paragraph, target.offset) ?: target
+            if (line.isNotEmpty()) session.type(target.paragraph, 0, 0, line, emptyMap())
+            target = target.copy(offset = line.length)
+        }
+        if (target.paragraph != id) moveTo(target.paragraph, target.offset)
+    }
+
+    private fun typeLate(late: Handover, next: TextFieldValue) {
+        val id = active ?: return
+        val change = changeBetween(late.text, next.text, next.selection.end) ?: return
+        val shift = late.cursor - (selection.end - 1)
+        if (change.start < shift) return
+        handover = Handover(late.from, next.text, next.selection.end)
+        enter(id, TextChange(change.start - shift, change.end - shift, change.insert))
+        if (active == id) selection = TextRange(change.start - shift + change.insert.length + 1)
     }
 
     fun marksNow(document: WordDocument, paragraph: Paragraph): Set<Mark> {
         val start = selection.min - 1
         val end = selection.max - 1
         val spans = document.spans(paragraph)
-        val touched = if (start ==
-            end
-        ) {
-            spans.filter { start > it.start && start <= it.end || (start == 0 && it.start == 0) }.take(1)
-        } else {
-            spans.filter { it.start < end && it.end > start }
+        val touched = when {
+            start != end -> spans.filter { it.start < end && it.end > start }
+            start == 0 -> spans.take(1)
+            else -> spans.filter { start > it.start && start <= it.end }.take(1)
         }
         val shared = Mark.entries.filter { mark -> touched.isNotEmpty() && touched.all { mark in it.marks } }.toSet()
         return shared + pending.filterValues { it }.keys - pending.filterValues { !it }.keys

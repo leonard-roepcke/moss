@@ -63,7 +63,7 @@ private val openTypes = arrayOf(
 @Composable
 fun ShelfScreen(desk: Desk) {
     val items by desk.items.collectAsStateWithLifecycle()
-    val query by desk.query.collectAsStateWithLifecycle()
+    var query by remember { mutableStateOf(desk.query.value) }
     var folderOpen by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(desk::openUri) }
     val choices = listOf(
@@ -76,7 +76,10 @@ fun ShelfScreen(desk: Desk) {
                 Text(stringResource(R.string.app_name), Modifier.weight(1f), color = Moss.colors.ink, style = Moss.type.headlineLarge)
                 MoreMenu(choices)
             }
-            SearchField(query) { desk.query.value = it }
+            SearchField(query) {
+                query = it
+                desk.query.value = it
+            }
             ItemList(items, query, desk)
         }
         FloatingActionButton(
