@@ -45,6 +45,14 @@ class Notes(Device):
             self.shell(f"input keyevent KEYCODE_{key}")
         time.sleep(0.4)
 
+    def await_keyboard(self) -> None:
+        for _ in range(25):
+            if "mInputShown=true" in self.shell("dumpsys input_method | grep mInputShown"):
+                time.sleep(1)
+                return
+            time.sleep(0.4)
+        self.check("the keyboard opens", False)
+
     def hide_keyboard(self) -> None:
         for _ in range(4):
             if "mInputShown=true" in self.shell("dumpsys input_method | grep mInputShown"):
@@ -78,6 +86,7 @@ def part(content: bytes, name: str) -> str:
 
 def test_note(device: Notes) -> None:
     device.tap("new-note")
+    device.await_keyboard()
     device.write("Shopping")
     device.press("ENTER")
     device.tap("task")
@@ -90,13 +99,28 @@ def test_note(device: Notes) -> None:
     device.shell(f"input tap {left + int(10 * density)} {top + int((8 + 26 + 12) * density)}")
     time.sleep(0.8)
     device.shot("note")
+    device.tap("back")
+    time.sleep(1)
     stored = device.private("files/notes/Shopping.md").decode()
     device.check("a checklist is stored as Markdown", stored == "Shopping\n- [x] milk\n- [ ] bread")
-    device.tap("back")
     device.check("the list shows the note", device.sees("milk bread"))
     device.shell(f"am force-stop {PACKAGE}")
     print(re.findall(r"TotalTime: \d+", device.shell(OPEN)))
     device.check("the note survives the app being killed", device.sees("Shopping"))
+
+
+def test_foreign_name(device: Notes) -> None:
+    device.shell(f"am force-stop {PACKAGE}")
+    device.shell(f"run-as {PACKAGE} sh -c 'echo Written_elsewhere > files/notes/laptop.md'")
+    device.shell(OPEN)
+    device.tap("Written_elsewhere")
+    device.tap("editor")
+    device.write("x")
+    device.hide_keyboard()
+    device.tap("back")
+    time.sleep(1)
+    names = device.shell(f"run-as {PACKAGE} ls files/notes").split()
+    device.check("a note made by another app keeps its file name", "laptop.md" in names)
 
 
 def test_delete(device: Notes) -> None:
@@ -191,6 +215,7 @@ def main() -> None:
     device.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
     print(re.findall(r"TotalTime: \d+", device.shell(OPEN)))
     test_note(device)
+    test_foreign_name(device)
     test_delete(device)
     test_word(device)
     test_sheet(device)

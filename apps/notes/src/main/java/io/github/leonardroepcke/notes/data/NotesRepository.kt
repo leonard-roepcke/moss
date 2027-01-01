@@ -30,6 +30,7 @@ class NotesRepository(context: Context) {
     private val index = File(context.filesDir, "index.json")
     private val bodies = ConcurrentHashMap<Long, String>()
     private val open = ConcurrentHashMap.newKeySet<Long>()
+    private val titled = ConcurrentHashMap.newKeySet<Long>()
     private val current = MutableStateFlow(load())
     private val sync = FolderSync(context, folder)
 
@@ -106,6 +107,7 @@ class NotesRepository(context: Context) {
         val now = System.currentTimeMillis()
         val taken = current.value.notes.mapTo(HashSet()) { it.file }
         val note = current.value.note(id) ?: Note(id, "", "", "", now)
+        if (note.file.isEmpty() || isNamedAfter(note.file, note.title)) titled += id
         val described = describe(note, text, now)
         val named = if (note.file.isEmpty()) described.copy(file = fileNameFor(described.title, taken)) else described
         change { it.with(named) }
@@ -123,7 +125,7 @@ class NotesRepository(context: Context) {
         if (current.value.note(id) != null && body(id).isBlank()) delete(id)
         scope.launch {
             open -= id
-            rename(id)
+            if (titled.remove(id)) rename(id)
             synchronize()
         }
     }
