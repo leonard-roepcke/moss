@@ -173,7 +173,7 @@ def main() -> None:
         navigate(device, name)
         finish_locked(device, name)
     device.shell("cmd uimode night yes")
-    time.sleep(2)
+    time.sleep(5)
     device.shot("dark")
     crashes = device.shell("logcat -d -b crash")
     device.check("no crashes", PACKAGE not in crashes)

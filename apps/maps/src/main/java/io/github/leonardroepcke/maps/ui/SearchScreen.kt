@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,11 +112,15 @@ private fun OnlineSearch(state: Hunt.Online, onSearch: () -> Unit) {
     }
 }
 
+fun settled(typed: TextFieldValue, query: String): TextFieldValue =
+    if (typed.text == query) typed else TextFieldValue(query, TextRange(query.length))
+
 @Composable
 private fun SearchField(query: String, onType: (String) -> Unit, onDone: () -> Unit) {
+    val latest by rememberUpdatedState(query)
     val focus = remember { FocusRequester() }
-    var field by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
-    LaunchedEffect(query) { if (query != field.text) field = TextFieldValue(query, TextRange(query.length)) }
+    var typed by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    val field = settled(typed, query)
     LaunchedEffect(Unit) { focus.requestFocus() }
     Panel(Modifier.padding(horizontal = Space.lg, vertical = Space.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -123,9 +128,9 @@ private fun SearchField(query: String, onType: (String) -> Unit, onDone: () -> U
             BasicTextField(
                 field,
                 { changed ->
-                    val typed = changed.text != field.text
-                    field = changed
-                    if (typed) onType(changed.text)
+                    val before = settled(typed, latest).text
+                    typed = changed
+                    if (changed.text != before) onType(changed.text)
                 },
                 Modifier.weight(1f).focusRequester(focus).testTag("query"),
                 textStyle = Moss.type.bodyLarge.copy(color = Moss.colors.ink),

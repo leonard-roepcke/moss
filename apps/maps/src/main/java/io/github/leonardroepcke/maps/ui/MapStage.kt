@@ -10,6 +10,7 @@ import android.graphics.PointF
 import android.graphics.RectF
 import android.location.Location
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.drawable.toDrawable
 import io.github.leonardroepcke.maps.R
 import io.github.leonardroepcke.maps.core.Box
 import io.github.leonardroepcke.maps.core.LatLon
@@ -71,7 +72,8 @@ class MapStage(private val context: Context, start: View, private val events: St
         context,
         MapLibreMapOptions.createFromAttributes(context)
             .camera(CameraPosition.Builder().target(start.center.latLng()).zoom(start.zoom).build())
-            .logoEnabled(false).attributionEnabled(false).compassEnabled(true).textureMode(false).maxPitchPreference(60.0),
+            .logoEnabled(false).attributionEnabled(false).compassEnabled(true).textureMode(false).maxPitchPreference(60.0)
+            .foregroundLoadColor(context.getColor(io.github.leonardroepcke.moss.ui.R.color.moss_background)),
     )
     private val density = context.resources.displayMetrics.density
     private var map: MapLibreMap? = null
@@ -142,6 +144,7 @@ class MapStage(private val context: Context, start: View, private val events: St
 
     fun follow(drive: Boolean) {
         driving = drive
+        map?.uiSettings?.isCompassEnabled = !drive
         val component = map?.locationComponent?.takeIf { style != null && it.isLocationComponentActivated && it.isLocationComponentEnabled } ?: return
         component.renderMode = if (drive) RenderMode.GPS else RenderMode.NORMAL
         if (!drive) {
@@ -182,6 +185,7 @@ class MapStage(private val context: Context, start: View, private val events: St
 
     private fun load(wanted: MossColors) {
         style = null
+        map?.uiSettings?.setCompassImage(compass(wanted).toDrawable(context.resources))
         map?.setStyle(Style.Builder().fromJson(mapStyle(wanted))) { loaded ->
             style = loaded
             addLayers(loaded, wanted)
@@ -283,6 +287,25 @@ class MapStage(private val context: Context, start: View, private val events: St
         val point = feature.geometry() as? Point ?: return null
         val key = listOf("name:latin", "name").firstOrNull(feature::hasNonNullValueForProperty)
         return key?.let(feature::getStringProperty)?.let { Spot(it, "", LatLon(point.latitude(), point.longitude())) }
+    }
+
+    private fun compass(wanted: MossColors): Bitmap {
+        val size = 44 * density
+        val middle = size / 2
+        val bitmap = Bitmap.createBitmap(size.toInt(), size.toInt(), Bitmap.Config.ARGB_8888)
+        val brush = Paint(Paint.ANTI_ALIAS_FLAG)
+        fun needle(tip: Float) = Path().apply {
+            moveTo(middle, middle + tip)
+            lineTo(middle - size * 0.1f, middle)
+            lineTo(middle + size * 0.1f, middle)
+            close()
+        }
+        Canvas(bitmap).run {
+            drawCircle(middle, middle, middle, brush.apply { color = wanted.surface.toArgb() })
+            drawPath(needle(-size * 0.3f), brush.apply { color = wanted.danger.toArgb() })
+            drawPath(needle(size * 0.3f), brush.apply { color = wanted.muted.toArgb() })
+        }
+        return bitmap
     }
 
     private fun marker(wanted: MossColors): Bitmap {

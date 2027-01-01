@@ -3,6 +3,7 @@ package io.github.leonardroepcke.maps
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Configuration
 import android.location.Location
 import android.os.Build
 import android.os.Bundle
@@ -116,6 +117,11 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         stage.view.onDestroy()
         super.onDestroy()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableEdgeToEdge()
     }
 
     @Deprecated("Needed by the map view")

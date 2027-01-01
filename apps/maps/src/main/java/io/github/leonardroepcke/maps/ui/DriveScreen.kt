@@ -14,9 +14,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.leonardroepcke.maps.R
@@ -86,7 +89,7 @@ private fun NextTurn(trek: Trek) {
         Text(distanceText(trek.toNext), Modifier.testTag("next-distance"), color, style = Moss.type.displaySmall)
         val exit = if (next.turn.exit > 0) "${next.turn.exit}. " else ""
         Text(
-            exit + next.street.ifBlank { next.instruction },
+            exit + next.street.ifBlank { next.instruction.trimEnd('.') },
             Modifier.testTag("next-street"),
             color,
             style = Moss.type.titleLarge,
@@ -134,10 +137,12 @@ private fun Foot(trek: Trek, voice: Voice, actions: DriveActions) {
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun VoiceHint(actions: DriveActions) {
     AlertDialog(
         onDismissRequest = actions.onVoiceClosed,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         containerColor = Moss.colors.surface,
         title = { Text(stringResource(R.string.voice_missing), Modifier.testTag("voice-missing")) },
         text = { Text(stringResource(R.string.voice_missing_hint)) },
