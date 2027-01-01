@@ -185,6 +185,8 @@ class SyncTest {
                 val fail = { if (count++ == broken) FakeGitHub.offline() }
                 if (beforeAnswer) test.server.before = { _, _ -> fail().let { null } } else test.server.after = { _, _ -> fail() }
                 repeat(2) { runCatching { test.sync() } }
+                test.server.before = { _, _ -> null }
+                test.server.after = { _, _ -> }
                 test.sync()
                 assertEquals(1, test.entries().getValue("tea/oolong").level)
                 assertEquals("phone", test.entries().getValue("tea/oolong").history.single().task)
