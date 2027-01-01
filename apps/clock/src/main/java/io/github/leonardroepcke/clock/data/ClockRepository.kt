@@ -6,6 +6,7 @@ import android.provider.Settings
 import android.util.AtomicFile
 import android.util.Log
 import io.github.leonardroepcke.clock.core.ClockState
+import io.github.leonardroepcke.clock.core.afterBoot
 import io.github.leonardroepcke.clock.core.clockMoved
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,10 +15,11 @@ import kotlinx.coroutines.flow.update
 import org.json.JSONException
 import java.io.File
 import java.io.FileNotFoundException
+import java.time.ZoneId
 import java.util.concurrent.Executors
 import kotlin.math.abs
 
-class ClockRepository(private val context: Context, private val onChange: (ClockState) -> Unit) {
+class ClockRepository(private val context: Context, private val onChange: (ClockState) -> Long?) {
     private val storage = context.createDeviceProtectedStorageContext()
     private val file = AtomicFile(File(storage.filesDir, "clock.json"))
     private val base by lazy { storage.getSharedPreferences("base", Context.MODE_PRIVATE) }
@@ -26,27 +28,40 @@ class ClockRepository(private val context: Context, private val onChange: (Clock
 
     val state: StateFlow<ClockState> = current.asStateFlow()
 
+    init {
+        if (base.getInt("boot", -1) != bootCount()) startBoot()
+    }
+
     fun update(change: (ClockState) -> ClockState) {
         current.update(change)
         writer.execute(::save)
         refresh()
     }
 
-    fun refresh() = writer.execute { onChange(current.value) }
+    fun refresh() = writer.execute {
+        val planned = onChange(current.value)
+        base.edit().putLong("planned", planned ?: 0).apply()
+    }
 
     fun settle() {
         writer.submit { }.get()
     }
 
-    fun rememberClock() {
+    private fun startBoot() {
+        val planned = base.getLong("planned", 0)
+        current.update { it.afterBoot(planned, System.currentTimeMillis(), ZoneId.systemDefault()) }
+        writer.execute(::save)
+        rememberClock()
+    }
+
+    private fun rememberClock() {
         base.edit().putLong("offset", offset()).putInt("boot", bootCount()).apply()
     }
 
     fun followClock() {
         val moved = offset() - base.getLong("offset", offset())
-        val sameBoot = base.getInt("boot", -1) == bootCount()
         rememberClock()
-        update { if (sameBoot && abs(moved) > TOLERANCE_MILLIS) it.clockMoved(moved) else it }
+        update { if (abs(moved) > TOLERANCE_MILLIS) it.clockMoved(moved) else it }
     }
 
     private fun offset(): Long = System.currentTimeMillis() - SystemClock.elapsedRealtime()

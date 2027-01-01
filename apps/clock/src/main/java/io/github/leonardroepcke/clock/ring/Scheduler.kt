@@ -14,15 +14,16 @@ const val EXTRA_SINCE = "since"
 class Scheduler(private val context: Context) {
     private val manager = context.getSystemService(AlarmManager::class.java)
 
-    fun plan(state: ClockState) {
+    fun plan(state: ClockState): Long? {
         val now = System.currentTimeMillis()
         val first = state.upcoming(now, ZoneId.systemDefault()).firstOrNull { it.at > now }
         if (first == null) {
             manager.cancel(ringIntent(now))
-            return
+            return null
         }
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         manager.setAlarmClock(AlarmManager.AlarmClockInfo(first.at, open), ringIntent(first.at))
+        return first.at
     }
 
     private fun ringIntent(at: Long): PendingIntent = PendingIntent.getBroadcast(

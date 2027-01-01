@@ -27,14 +27,7 @@ class RingReceiver : BroadcastReceiver() {
 
 class SystemReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        when (intent.action) {
-            Intent.ACTION_LOCKED_BOOT_COMPLETED -> {
-                context.clock.rememberClock()
-                context.clock.update { it.copy(ringingAlarms = emptySet()) }
-            }
-            Intent.ACTION_TIME_CHANGED -> context.clock.followClock()
-            else -> context.clock.refresh()
-        }
+        if (intent.action == Intent.ACTION_TIME_CHANGED) context.clock.followClock() else context.clock.refresh()
         ringIfDue(context, context.clock.state.value)
         context.clock.settle()
     }

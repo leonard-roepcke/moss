@@ -50,6 +50,7 @@
         </activity>
         <activity
             android:name=".ring.RingActivity"
+            android:directBootAware="true"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
@@ -58,10 +59,17 @@
             android:turnScreenOn="true" />
         <service
             android:name=".ring.RingService"
+            android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="systemExempted" />
-        <receiver android:name=".ring.RingReceiver" android:exported="false" />
-        <receiver android:name=".ring.SystemReceiver" android:exported="false">
+        <receiver
+            android:name=".ring.RingReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+        <receiver
+            android:name=".ring.SystemReceiver"
+            android:directBootAware="true"
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

@@ -3,6 +3,8 @@ package io.github.leonardroepcke.clock.core
 import java.time.Instant
 import java.time.ZoneId
 
+private const val LONGEST_DELAY_MILLIS = 15 * 60_000L
+
 data class ClockState(
     val alarms: List<Alarm> = emptyList(),
     val timers: List<Timer> = emptyList(),
@@ -59,6 +61,11 @@ fun ClockState.dueAlarms(since: Long, now: Long, zone: ZoneId): Set<Long> {
     val before = Instant.ofEpochMilli(since - 1).atZone(zone)
     val end = Instant.ofEpochMilli(now).atZone(zone)
     return alarms.filter { alarm -> alarm.next(before)?.isAfter(end) == false }.map { it.id }.toSet()
+}
+
+fun ClockState.afterBoot(planned: Long, now: Long, zone: ZoneId): ClockState {
+    val missed = if (now - planned in 0..LONGEST_DELAY_MILLIS) dueAlarms(planned, now, zone) else emptySet()
+    return copy(ringingAlarms = emptySet()).fire(missed)
 }
 
 fun ClockState.fire(alarmIds: Set<Long>): ClockState = copy(

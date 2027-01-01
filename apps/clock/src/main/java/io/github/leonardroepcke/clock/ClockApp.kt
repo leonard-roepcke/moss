@@ -15,8 +15,8 @@ class ClockApp : Application() {
         val scheduler by lazy { Scheduler(this) }
         val notices by lazy { Notices(this) }
         repository = ClockRepository(this) { state ->
-            scheduler.plan(state)
             notices.showTimers(state)
+            scheduler.plan(state)
         }
         repository.refresh()
     }
