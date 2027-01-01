@@ -5,7 +5,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -131,7 +130,7 @@ private fun RegionEntry(row: RegionRow, download: Download?, model: MapsModel, d
         row.installed -> stringResource(R.string.downloaded)
         else -> sizeText(region.size)
     }
-    Entry(region.name, "${region.detail}\n$state", Modifier.testTag("region-${region.id}")) {
+    Entry(region.name, "$state · ${region.detail}", Modifier.testTag("region-${region.id}")) {
         when {
             download?.failed == false -> Action(R.string.cancel, Modifier.testTag("cancel-${region.id}")) { downloads.cancel("region-${region.id}") }
             download != null -> Action(R.string.retry) { downloads.region(region) }
@@ -163,8 +162,8 @@ private fun FileRow(model: MapsModel, exportable: Boolean) {
     val write = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gpx+xml")) { uri ->
         if (uri != null) model.exportPins { files.openOutputStream(uri, "wt") }
     }
-    Row {
-        Action(R.string.import_pins, Modifier.testTag("import")) { read.launch(arrayOf("*/*")) }
-        if (exportable) Action(R.string.export_pins, Modifier.testTag("export")) { write.launch("pins.gpx") }
+    Column {
+        Entry(stringResource(R.string.import_pins), "", Modifier.testTag("import"), { read.launch(arrayOf("*/*")) })
+        if (exportable) Entry(stringResource(R.string.export_pins), "", Modifier.testTag("export"), { write.launch("pins.gpx") })
     }
 }
