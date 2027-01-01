@@ -93,7 +93,7 @@
     <string name="up_to_date">Everything is up to date</string>
     <string name="sync_now">Sync now</string>
     <string name="disconnect">Disconnect</string>
-    <string name="disconnect_hint">Your cards stay on this phone.</string>
+    <string name="disconnect_hint">After disconnecting, your cards stay on this phone.</string>
     <string name="offline">No connection. Everything stays on this phone until later.</string>
     <string name="problem_token">GitHub refused the token. It may have expired.</string>
     <string name="problem_access">The token may not write to this repository.</string>

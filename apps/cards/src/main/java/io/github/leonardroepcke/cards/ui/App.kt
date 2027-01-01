@@ -40,6 +40,7 @@ import java.util.UUID
 const val HOME = "home"
 const val SESSION = "session"
 const val NEW = "new"
+private const val SHARED = "shared"
 const val STATISTICS = "statistics"
 const val SETTINGS = "settings"
 const val CARDS = "cards/"
@@ -67,7 +68,7 @@ fun CardsUi(app: CardsApp, incoming: Incoming?, refused: Boolean, onReminder: (R
     LaunchedEffect(incoming) {
         if (incoming != null && incoming.number > used) {
             used = incoming.number
-            stack = ArrayList(stack.filter { it != NEW } + NEW)
+            stack = ArrayList(stack.filter { it != SHARED } + SHARED)
         }
     }
     BackHandler(stack.size > 1) { back() }
@@ -108,7 +109,8 @@ private fun Screens(
     key(screen) {
         when {
             screen.startsWith(SESSION) -> SessionRoute(app, state, back)
-            screen == NEW -> key(incoming?.number) { NewRoute(app, state, incoming?.draft ?: Draft(), null, back) }
+            screen == NEW -> NewRoute(app, state, Draft(), null, back)
+            screen == SHARED -> key(incoming?.number) { NewRoute(app, state, incoming?.draft ?: Draft(), null, back) }
             screen == STATISTICS -> StatisticsScreen(state, open, back)
             screen == SETTINGS -> {
                 val reminder by app.reminder.setting.collectAsStateWithLifecycle()
