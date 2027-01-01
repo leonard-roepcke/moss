@@ -88,7 +88,7 @@
     <string name="location_precise">Navigation needs the precise location.</string>
     <string name="location_off">Location is turned off.</string>
     <string name="no_link">This place could not be read.</string>
-    <string name="attribution">© OpenStreetMap contributors</string>
+    <string name="attribution">© OpenMapTiles © OpenStreetMap contributors</string>
     <string name="attribution_title">Map data</string>
     <string name="attribution_text">Map data © OpenStreetMap contributors, Open Database License. Map tiles by OpenMapTiles and OpenFreeMap. Online routes by FOSSGIS with Valhalla, online search by Photon.</string>
     <string name="fix_map">Report an error</string>
