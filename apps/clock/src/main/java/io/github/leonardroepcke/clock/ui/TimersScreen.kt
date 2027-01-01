@@ -77,7 +77,7 @@ fun TimersScreen(
         verticalArrangement = Arrangement.spacedBy(Space.md),
     ) {
         item(key = "new") {
-            NewTimerCard(form, { form = it }, offersFocus) { millis ->
+            NewTimerCard(form, { change -> form = change(form) }, offersFocus) { millis ->
                 onAdd(NewTimer(form.label.trim(), millis, form.focuses && offersFocus))
                 form = TimerForm()
             }
@@ -87,12 +87,12 @@ fun TimersScreen(
 }
 
 @Composable
-private fun NewTimerCard(form: TimerForm, onForm: (TimerForm) -> Unit, offersFocus: Boolean, onStart: (Long) -> Unit) {
+private fun NewTimerCard(form: TimerForm, onForm: ((TimerForm) -> TimerForm) -> Unit, offersFocus: Boolean, onStart: (Long) -> Unit) {
     val length = digitsToMillis(form.digits)
     Card {
         OutlinedTextField(
             form.label,
-            { onForm(form.copy(label = it)) },
+            { typed -> onForm { it.copy(label = typed) } },
             Modifier.fillMaxWidth().testTag("timer-name"),
             singleLine = true,
             label = { Text(stringResource(R.string.name_optional)) },
@@ -104,14 +104,14 @@ private fun NewTimerCard(form: TimerForm, onForm: (TimerForm) -> Unit, offersFoc
         }
         OutlinedTextField(
             form.digits,
-            { typed -> onForm(form.copy(digits = typed.filter(Char::isDigit).take(6))) },
+            { typed -> onForm { it.copy(digits = typed.filter(Char::isDigit).take(6)) } },
             Modifier.fillMaxWidth().testTag("digits"),
             singleLine = true,
             label = { Text(stringResource(R.string.type_time)) },
             suffix = { Text(countdownText(length)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
-        if (offersFocus) FocusSwitch(form.focuses) { onForm(form.copy(focuses = it)) }
+        if (offersFocus) FocusSwitch(form.focuses) { checked -> onForm { it.copy(focuses = checked) } }
         Button({ onStart(length) }, Modifier.fillMaxWidth().testTag("start-timer"), enabled = length > 0) {
             Text(stringResource(R.string.start))
         }
