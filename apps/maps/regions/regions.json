@@ -1,0 +1,13 @@
+[
+  {
+    "id": "konstanz",
+    "name": "Konstanz and Lake Constance",
+    "detail": "Singen to Friedrichshafen, with Kreuzlingen and Frauenfeld",
+    "box": [8.70, 47.50, 9.60, 47.90],
+    "sources": [
+      "europe/germany/baden-wuerttemberg/freiburg-regbez",
+      "europe/germany/baden-wuerttemberg/tuebingen-regbez",
+      "europe/switzerland"
+    ]
+  }
+]
