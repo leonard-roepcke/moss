@@ -28,6 +28,18 @@ def wait_until(device: Device, wanted: bool, seconds: int = 25) -> bool:
     return False
 
 
+def restart(device: Device) -> None:
+    before = device.shell("cat /proc/sys/kernel/random/boot_id")
+    device.adb("reboot")
+    deadline = time.monotonic() + 300
+    while time.monotonic() < deadline:
+        now = device.shell("cat /proc/sys/kernel/random/boot_id; getprop sys.boot_completed").split()
+        if len(now) == 2 and now[0] != before.strip():
+            return
+        time.sleep(1)
+    raise SystemExit("the phone did not restart")
+
+
 def check_ringing(device: Device, name: str) -> None:
     device.check(f"{name}: rings", wait_until(device, True))
     time.sleep(2)
@@ -71,15 +83,13 @@ def main() -> None:
     device.check("snooze plans the next ring", "06:4" in pending)
     device.shell("cmd deviceidle unforce")
 
-    device.adb("reboot")
-    time.sleep(5)
-    device.adb("wait-for-device")
-    device.wait_for_boot()
+    restart(device)
     device.check("nobody unlocked the phone", "RUNNING_LOCKED" in device.shell("dumpsys user"))
     set_clock(device, "010306442027.55")
     check_ringing(device, "alarm before unlock")
     device.tap("Stop")
     device.check("stop ends the ringing", wait_until(device, False, 5))
+    device.shell(f"locksettings clear --old {PIN}")
     crashes = device.shell("logcat -d -b crash")
     device.check("no crashes", PACKAGE not in crashes)
     if PACKAGE in crashes:

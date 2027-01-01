@@ -21,17 +21,23 @@ def set_alarm(device: Device, hour: int, minute: int, label: str) -> None:
     time.sleep(0.5)
 
 
+def newest_timer(device: Device) -> int:
+    return max((int(number) for number in re.findall(r'resource-id="timer-(\d+)"', device.screen())), default=0)
+
+
 def check_links(device: Device) -> None:
+    device.tap("tab-0")
+    before = newest_timer(device)
     follow_link(device, "moss://clock/timer?minutes=12&label=Tea")
-    device.shot("timer-link")
     filled = device.screen()
+    device.shot("timer-link")
     device.check("a timer link fills in the form", 'text="Tea"' in filled and "12:00" in filled)
-    device.check("a timer link starts nothing", 'resource-id="timer-3"' not in filled)
+    device.check("a timer link starts nothing", newest_timer(device) == before)
     device.tap("start-timer")
-    device.check("a tap starts the linked timer", device.find("timer-3") is not None)
+    device.check("a tap starts the linked timer", newest_timer(device) > before)
     set_alarm(device, 6, 45, "Gym")
+    device.check("SET_ALARM fills in the form", device.find("Gym") is not None)
     device.shot("alarm-intent")
-    device.check("SET_ALARM fills in the form", 'text="Gym"' in device.screen())
     device.tap("Cancel")
     device.check("SET_ALARM saves nothing by itself", "06:45" not in device.screen())
     follow_link(device, "moss://clock/alarm?time=05:15&label=Train")
