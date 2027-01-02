@@ -21,6 +21,7 @@ import io.github.leonardroepcke.files.core.isInternal
 import io.github.leonardroepcke.files.core.parentOf
 import io.github.leonardroepcke.files.disk.FolderIndex
 import io.github.leonardroepcke.files.disk.Trash
+import io.github.leonardroepcke.files.disk.indexOf
 import io.github.leonardroepcke.files.disk.readFolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +67,7 @@ class Arranged(val source: Folder, val order: Order, val entries: List<Entry>)
 class Library(private val context: Context, private val scope: CoroutineScope) {
     private val index = FolderIndex()
     private val file = AtomicFile(File(context.noBackupFilesDir, "index.bin"))
+    private val recentFile = AtomicFile(File(context.noBackupFilesDir, "recent.bin"))
     private val settings = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val version = MutableStateFlow(0L)
     private val arranged = ConcurrentHashMap<String, Arranged>()
@@ -155,7 +157,9 @@ class Library(private val context: Context, private val scope: CoroutineScope) {
     fun refresh(path: String) {
         if (index[path] == null) guess(path)
         val known = index[path]
+        val started = System.nanoTime()
         val next = readFolder(path)
+        if (next.entries.size > GUESS_FROM) Log.i(LOG, "Read ${next.entries.size} entries in ${(System.nanoTime() - started) / 1_000_000} ms")
         val same = known != null && known.modified == next.modified && known.readable == next.readable && known.entries == next.entries
         if (same) return
         index[path] = next
@@ -206,23 +210,33 @@ class Library(private val context: Context, private val scope: CoroutineScope) {
     private fun derive() {
         val table = SearchTable(index.snapshot())
         currentTable.value = table
-        currentRecent.value = table.recent(RECENT)
+        val next = table.recent(RECENT)
+        if (next == currentRecent.value) return
+        currentRecent.value = next
+        write(recentFile, indexOf(next))
     }
 
     private fun load() {
+        currentRecent.value = FolderIndex().also { read(recentFile, it) }.takeIf { it.size > 0 }?.let { SearchTable(it.snapshot()).recent(RECENT) }
+        read(file, index)
+        if (hasFullAccess(context)) readVolumeList()
+        version.update { it + 1 }
+    }
+
+    private fun read(from: AtomicFile, into: FolderIndex) {
         try {
-            file.openRead().use { index.read(it.buffered(1 shl 16)) }
+            from.openRead().use { into.read(it.buffered(1 shl 16)) }
         } catch (_: FileNotFoundException) {
             Log.i(LOG, "No index yet")
         } catch (error: IOException) {
             Log.w(LOG, "Index is unreadable, building a new one", error)
         }
-        if (hasFullAccess(context)) readVolumeList()
-        version.update { it + 1 }
     }
 
+    private fun save() = write(file, index)
+
     @Synchronized
-    private fun save() {
+    private fun write(file: AtomicFile, index: FolderIndex) {
         val stream = file.startWrite()
         try {
             val buffered = stream.buffered(1 shl 16)

@@ -1,7 +1,10 @@
 package io.github.leonardroepcke.files
 
+import io.github.leonardroepcke.files.core.Entry
 import io.github.leonardroepcke.files.core.Folder
+import io.github.leonardroepcke.files.core.Item
 import io.github.leonardroepcke.files.core.PART_PREFIX
+import io.github.leonardroepcke.files.core.SearchTable
 import io.github.leonardroepcke.files.core.Step
 import io.github.leonardroepcke.files.disk.FolderIndex
 import io.github.leonardroepcke.files.disk.Incoming
@@ -15,6 +18,7 @@ import io.github.leonardroepcke.files.disk.Trash
 import io.github.leonardroepcke.files.disk.copyTree
 import io.github.leonardroepcke.files.disk.deleteCopied
 import io.github.leonardroepcke.files.disk.deleteTree
+import io.github.leonardroepcke.files.disk.indexOf
 import io.github.leonardroepcke.files.disk.readFolder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -249,6 +253,14 @@ class DiskTest {
         again.drop(listOf(File(root, "a").path))
         assertNull(again[File(root, "a").path])
         assertEquals(0, again[root.path]!!.entries.size)
+    }
+
+    @Test
+    fun recentFilesAreStoredOnTheirOwn() {
+        val items = listOf(Item("/s/a", Entry("x", false, 1, 5)), Item("/s", Entry("y", false, 1, 3)))
+        val bytes = ByteArrayOutputStream().also(indexOf(items)::write).toByteArray()
+        val again = FolderIndex().apply { read(ByteArrayInputStream(bytes)) }
+        assertEquals(items, SearchTable(again.snapshot()).recent(5))
     }
 
     @Test

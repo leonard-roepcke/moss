@@ -2,6 +2,7 @@ package io.github.leonardroepcke.files.disk
 
 import io.github.leonardroepcke.files.core.Entry
 import io.github.leonardroepcke.files.core.Folder
+import io.github.leonardroepcke.files.core.Item
 import io.github.leonardroepcke.files.core.child
 import io.github.leonardroepcke.files.core.isInside
 import io.github.leonardroepcke.files.core.isInternal
@@ -37,6 +38,10 @@ fun readEntry(parent: String, name: String): Entry? = try {
     Entry(name, attributes.isDirectory, if (attributes.isDirectory) 0 else attributes.size(), attributes.lastModifiedTime().toMillis())
 } catch (_: IOException) {
     null
+}
+
+fun indexOf(items: List<Item>): FolderIndex = FolderIndex().also { index ->
+    items.groupBy { it.parent }.forEach { (parent, group) -> index[parent] = Folder(0, group.map { it.entry }) }
 }
 
 class FolderIndex {

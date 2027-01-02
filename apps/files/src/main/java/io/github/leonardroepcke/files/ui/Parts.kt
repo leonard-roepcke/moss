@@ -24,11 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,12 +66,13 @@ fun Tool(icon: Int, title: Int, tag: String, onClick: () -> Unit) {
     IconButton(onClick, Modifier.testTag(tag)) { Icon(painterResource(icon), stringResource(title), tint = Moss.colors.ink) }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MoreMenu(entries: List<MenuEntry>) {
     var open by remember { mutableStateOf(false) }
     Box {
         Tool(R.drawable.more, R.string.more, "more") { open = true }
-        DropdownMenu(open, { open = false }, containerColor = Moss.colors.surface) {
+        DropdownMenu(open, { open = false }, Modifier.semantics { testTagsAsResourceId = true }, containerColor = Moss.colors.surface) {
             entries.forEach { entry ->
                 DropdownMenuItem(
                     { Text(entry.title) },

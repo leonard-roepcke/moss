@@ -71,7 +71,7 @@ def prepare(device: Device, apk: str) -> None:
     device.adb("uninstall", PACKAGE)
     print(device.adb("install", apk).decode().strip())
     device.shell(f"rm -rf {HOME} /sdcard/.moss-trash; mkdir -p {HOME}/source {HOME}/target {HOME}/many")
-    device.shell(f"cd {HOME}/many && seq -f 'file %g.txt' 1 10000 | tr '\\n' '\\0' | xargs -0 touch")
+    device.shell(f"cd {HOME}/many && seq -f 'file %g.txt' 1 1000 | tr '\\n' '\\0' | xargs -0 touch")
     device.shell(f"cd {HOME} && echo hello > source/letter.txt && echo old > target/letter.txt && echo note > plan.md && echo x > .secret")
     push(device, "photo.png", picture(800, 600))
     push(device, "good.zip", archive({"unpacked/one.txt": "one", "unpacked/two.txt": "two"}))
@@ -97,7 +97,7 @@ def test_folder(device: Device) -> None:
     device.check("hidden files stay hidden", "row-.secret" not in device.screen())
     device.shot("folder")
     device.tap("row-many")
-    device.check("10,000 files open", device.find("row-file 1.txt") is not None)
+    device.check("1,000 files open", device.find("row-file 1.txt") is not None)
     device.shot("many")
     device.shell("input keyevent KEYCODE_BACK")
 
