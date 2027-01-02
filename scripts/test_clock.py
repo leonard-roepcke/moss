@@ -9,11 +9,7 @@ PACKAGE = "io.github.leonardroepcke.clock"
 OPEN = f"am start -W -n {PACKAGE}/.MainActivity"
 
 
-def times(device: Device) -> list[str]:
-    return re.findall(r'text="((?:\d+:)?\d\d:\d\d(?:\.\d\d)?)"', device.screen())
-
-
-def main() -> None:
+def install() -> Device:
     device = Device(sys.argv[1], Path("build/shots"))
     device.wait_for_boot()
     device.shell("settings put global hide_error_dialogs 1")
@@ -22,6 +18,23 @@ def main() -> None:
     device.shell(f"pm grant {PACKAGE} android.permission.POST_NOTIFICATIONS")
     device.adb("logcat", "-c")
     device.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+    return device
+
+
+def finish(device: Device) -> None:
+    crashes = device.shell("logcat -d -b crash")
+    device.check("no crashes", PACKAGE not in crashes)
+    if PACKAGE in crashes:
+        print(crashes[:3000])
+    raise SystemExit(len(device.failures))
+
+
+def times(device: Device) -> list[str]:
+    return re.findall(r'text="((?:\d+:)?\d\d:\d\d(?:\.\d\d)?)"', device.screen())
+
+
+def main() -> None:
+    device = install()
     print(re.findall(r"TotalTime: \d+", device.shell(OPEN)))
 
     device.tap("quick-5")
@@ -29,6 +42,7 @@ def main() -> None:
     device.shot("timers")
     device.check("two timers run at once", device.find("timer-1") is not None and device.find("timer-2") is not None)
     device.shell("input keyevent KEYCODE_HOME")
+    time.sleep(2)
     device.shell(f"am kill {PACKAGE}")
     device.shell(OPEN)
     device.check("timers survive the app being killed", device.find("timer-2") is not None)
@@ -60,11 +74,8 @@ def main() -> None:
     device.tap("Stop")
     time.sleep(1)
     device.check("stop ends the ringing", "RingService" not in device.shell(f"dumpsys activity services {PACKAGE}"))
-    crashes = device.shell("logcat -d -b crash")
-    device.check("no crashes", PACKAGE not in crashes)
-    if PACKAGE in crashes:
-        print(crashes[:3000])
-    raise SystemExit(len(device.failures))
+    finish(device)
 
 
-main()
+if __name__ == "__main__":
+    main()

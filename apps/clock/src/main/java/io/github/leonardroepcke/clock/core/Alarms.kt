@@ -1,5 +1,6 @@
 package io.github.leonardroepcke.clock.core
 
+import java.io.Serializable
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -10,7 +11,7 @@ data class Alarm(
     val time: LocalTime,
     val days: Set<DayOfWeek> = emptySet(),
     val enabled: Boolean = true,
-)
+) : Serializable
 
 fun Alarm.next(now: ZonedDateTime): ZonedDateTime? {
     if (!enabled) return null

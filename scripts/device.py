@@ -28,8 +28,8 @@ class Device:
         raise SystemExit("the device did not boot in 80 s")
 
     def screen(self) -> str:
-        self.shell("uiautomator dump /sdcard/ui.xml")
-        return self.shell("cat /sdcard/ui.xml")
+        self.shell("uiautomator dump /data/local/tmp/ui.xml")
+        return self.shell("cat /data/local/tmp/ui.xml")
 
     def find(self, wanted: str, tries: int = 6) -> tuple[int, int] | None:
         for _ in range(tries):

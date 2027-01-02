@@ -1,0 +1,40 @@
+<resources>
+    <string name="app_name">CPR</string>
+    <string name="start">Start</string>
+    <string name="stop">Stopp</string>
+    <string name="mode_metronome">Metronom</string>
+    <string name="hint_metronome">Nur Takt, jeder 5. Schlag höher</string>
+    <string name="hint_30_2">30 Kompressionen, dann 5 s Pause für 2 Beatmungen</string>
+    <string name="hint_15_2">15 Kompressionen, dann 5 s Pause für 2 Beatmungen</string>
+    <string name="hint_10_1">10 Kompressionen, Beatmung bei laufendem Metronom</string>
+    <string name="rate">110 pro Minute</string>
+    <string name="compressions">Kompressionen</string>
+    <string name="breathe_one">Beatmen</string>
+    <string name="breathe_of">Beatmen %1$d/%2$d</string>
+    <string name="cycle">Zyklus %1$d</string>
+    <string name="volume_raise">Lautstärke auf Maximum</string>
+    <string name="volume_is_max">Lautstärke ist auf Maximum</string>
+    <string name="sessions">Einsätze</string>
+    <string name="no_sessions">Noch keine Einsätze</string>
+    <string name="back">Zurück</string>
+    <string name="delete">Löschen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="delete_question">Diesen Einsatz löschen?</string>
+    <string name="aid">Hilfsmittel, ersetzt keine Ausbildung.</string>
+    <string name="beats_note">Zählt die Schläge, nicht echte Kompressionen.</string>
+    <string name="session_runs">CPR-Metronom läuft</string>
+    <string name="running_session">Laufender Einsatz</string>
+    <string name="interrupted">Unerwartet beendet</string>
+    <plurals name="cycles">
+        <item quantity="one">%1$d Zyklus</item>
+        <item quantity="other">%1$d Zyklen</item>
+    </plurals>
+    <plurals name="beats">
+        <item quantity="one">%1$d Schlag</item>
+        <item quantity="other">%1$d Schläge</item>
+    </plurals>
+    <plurals name="breaths">
+        <item quantity="one">%1$d Beatmungssignal</item>
+        <item quantity="other">%1$d Beatmungssignale</item>
+    </plurals>
+</resources>

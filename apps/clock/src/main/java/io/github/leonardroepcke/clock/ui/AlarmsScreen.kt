@@ -22,9 +22,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,8 +44,20 @@ import java.util.Locale
 private fun DayOfWeek.short() = getDisplayName(TextStyle.SHORT, Locale.getDefault())
 
 @Composable
-fun AlarmsScreen(alarms: List<Alarm>, onAdd: (Alarm) -> Unit, onChange: (Long, (Alarm) -> Alarm) -> Unit, onRemove: (Long) -> Unit) {
-    var edited by remember { mutableStateOf<Alarm?>(null) }
+fun AlarmsScreen(
+    alarms: List<Alarm>,
+    draft: Alarm?,
+    onDraftTaken: () -> Unit,
+    onAdd: (Alarm) -> Unit,
+    onChange: (Long, (Alarm) -> Alarm) -> Unit,
+    onRemove: (Long) -> Unit,
+) {
+    var edited by rememberSaveable { mutableStateOf<Alarm?>(null) }
+    LaunchedEffect(draft) {
+        if (draft == null) return@LaunchedEffect
+        edited = draft
+        onDraftTaken()
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(Space.lg),
@@ -59,14 +73,15 @@ fun AlarmsScreen(alarms: List<Alarm>, onAdd: (Alarm) -> Unit, onChange: (Long, (
             AlarmCard(alarm, { edited = alarm }) { enabled -> onChange(alarm.id) { it.copy(enabled = enabled) } }
         }
     }
-    edited?.let { alarm ->
+    val open = edited ?: return
+    key(open) {
         AlarmEditor(
-            alarm,
+            open,
             onSave = { saved ->
                 if (saved.id == 0L) onAdd(saved) else onChange(saved.id) { saved }
                 edited = null
             },
-            onDelete = { onRemove(alarm.id).also { edited = null } },
+            onDelete = { onRemove(open.id).also { edited = null } },
             onClose = { edited = null },
         )
     }
@@ -91,8 +106,8 @@ private fun AlarmCard(alarm: Alarm, onOpen: () -> Unit, onEnable: (Boolean) -> U
 @Composable
 private fun AlarmEditor(alarm: Alarm, onSave: (Alarm) -> Unit, onDelete: () -> Unit, onClose: () -> Unit) {
     val picker = rememberTimePickerState(alarm.time.hour, alarm.time.minute, is24Hour = true)
-    var label by remember { mutableStateOf(alarm.label) }
-    var days by remember { mutableStateOf(alarm.days) }
+    var label by rememberSaveable { mutableStateOf(alarm.label) }
+    var days by rememberSaveable { mutableStateOf(alarm.days) }
     AlertDialog(
         onDismissRequest = onClose,
         containerColor = Moss.colors.surface,

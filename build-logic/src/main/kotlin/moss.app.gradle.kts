@@ -31,6 +31,7 @@ android {
             }
         }
     }
+    sourceSets.getByName("main").baselineProfiles.srcDir(rootProject.file("config/baseline"))
     buildTypes {
         release {
             isMinifyEnabled = true

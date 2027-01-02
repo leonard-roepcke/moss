@@ -9,6 +9,11 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="io.github.leonardroepcke.fallow.permission.COMMANDS" />
+
+    <queries>
+        <package android:name="io.github.leonardroepcke.fallow" />
+    </queries>
 
     <application
         android:name=".ClockApp"
@@ -30,11 +35,22 @@
             <intent-filter>
                 <action android:name="android.intent.action.SHOW_ALARMS" />
                 <action android:name="android.intent.action.SHOW_TIMERS" />
+                <action android:name="android.intent.action.SET_ALARM" />
+                <action android:name="android.intent.action.SET_TIMER" />
                 <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="clock"
+                    android:scheme="moss" />
             </intent-filter>
         </activity>
         <activity
             android:name=".ring.RingActivity"
+            android:directBootAware="true"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
@@ -43,10 +59,17 @@
             android:turnScreenOn="true" />
         <service
             android:name=".ring.RingService"
+            android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="systemExempted" />
-        <receiver android:name=".ring.RingReceiver" android:exported="false" />
-        <receiver android:name=".ring.SystemReceiver" android:exported="false">
+        <receiver
+            android:name=".ring.RingReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+        <receiver
+            android:name=".ring.SystemReceiver"
+            android:directBootAware="true"
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.leonardroepcke.clock.R
 import io.github.leonardroepcke.clock.clock
 import io.github.leonardroepcke.clock.core.ringingLabels
+import io.github.leonardroepcke.clock.ui.rememberNow
 import io.github.leonardroepcke.moss.ui.Moss
 import io.github.leonardroepcke.moss.ui.MossTheme
 import io.github.leonardroepcke.moss.ui.Space
@@ -37,7 +38,8 @@ class RingActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val state by clock.state.collectAsStateWithLifecycle()
-            val labels = state.ringingLabels(System.currentTimeMillis())
+            val now by rememberNow(true, 500)
+            val labels = state.ringingLabels(now)
             LaunchedEffect(labels.isEmpty()) { if (labels.isEmpty()) finish() }
             MossTheme { RingScreen(labels, { send(RingService.STOP) }, { send(RingService.SNOOZE) }) }
         }
