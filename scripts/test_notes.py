@@ -87,7 +87,7 @@ def part(content: bytes, name: str) -> str:
 def test_note(device: Notes) -> None:
     device.tap("new-note")
     device.await_keyboard()
-    device.write("Shopping")
+    device.write("Shopping26")
     device.press("ENTER")
     device.tap("task")
     device.write("milk")
@@ -101,12 +101,12 @@ def test_note(device: Notes) -> None:
     device.shot("note")
     device.tap("back")
     time.sleep(1)
-    stored = device.private("files/notes/Shopping.md").decode()
-    device.check("a checklist is stored as Markdown", stored == "Shopping\n- [x] milk\n- [ ] bread")
+    stored = device.private("files/notes/Shopping26.md").decode()
+    device.check("a checklist is stored as Markdown", stored == "Shopping26\n- [x] milk\n- [ ] bread")
     device.check("the list shows the note", device.sees("milk bread"))
     device.shell(f"am force-stop {PACKAGE}")
     print(re.findall(r"TotalTime: \d+", device.shell(OPEN)))
-    device.check("the note survives the app being killed", device.sees("Shopping"))
+    device.check("the note survives the app being killed", device.sees("Shopping26"))
 
 
 def test_foreign_name(device: Notes) -> None:
@@ -135,7 +135,7 @@ def test_delete(device: Notes) -> None:
     device.tap("back")
     device.tap("search")
     device.write("bread")
-    device.check("search looks into notes", device.sees("Shopping") and not any("Shared" in text for text in device.texts()))
+    device.check("search looks into notes", device.sees("Shopping26") and not any("Shared" in text for text in device.texts()))
     device.tap("clear-search")
     device.hide_keyboard()
 
