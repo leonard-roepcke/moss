@@ -103,6 +103,7 @@ private fun paths(colors: MossColors, palette: Palette): List<JSONObject> {
     val path = has("class", "path")
     val cycle = has("subclass", "cycleway")
     val width = zooms(1.4, 13 to 0.8, 18 to 3)
+    val ferry = lerp(palette.water, colors.info, 0.45f)
     return listOf(
         layer("path", "line", "transportation", mapOf("line-color" to hex(lerp(palette.land, colors.lineStrong, 0.7f)), "line-width" to width,
             "line-dasharray" to list(2, 1.5)), filter = list("all", path, list("!", cycle)), from = 14),
@@ -110,7 +111,7 @@ private fun paths(colors: MossColors, palette: Palette): List<JSONObject> {
             filter = list("all", path, cycle), from = 12),
         layer("rail", "line", "transportation", mapOf("line-color" to hex(lerp(palette.land, colors.lineStrong, 0.6f)), "line-width" to
             zooms(1.4, 10 to 0.6, 18 to 3)), filter = has("class", "rail", "transit"), from = 10),
-        layer("ferry", "line", "transportation", mapOf("line-color" to hex(colors.info), "line-dasharray" to list(3, 3), "line-width" to 1),
+        layer("ferry", "line", "transportation", mapOf("line-color" to hex(ferry), "line-dasharray" to list(3, 3), "line-width" to 1),
             filter = has("class", "ferry"), from = 9),
         layer("border", "line", "boundary", mapOf("line-color" to hex(colors.muted), "line-dasharray" to list(4, 2), "line-width" to
             zooms(1.2, 3 to 0.6, 12 to 1.6)), filter = list("<=", list("get", "admin_level"), 2)),

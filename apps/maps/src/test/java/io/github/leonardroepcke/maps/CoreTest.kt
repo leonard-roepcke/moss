@@ -153,6 +153,13 @@ class CoreTest {
     }
 
     @Test
+    fun `corridor takes heavy overview tiles only where the way crosses them`() {
+        val tiles = corridor(listOf(minster, LatLon(47.7819, 9.6127)))
+        assertEquals((0..6).map { tileAt(minster, it) }, tiles.filter { it.zoom <= 6 })
+        assertTrue(tiles.count { it.zoom == 14 } > 27)
+    }
+
+    @Test
     fun `smallest covering region wins`() {
         val big = region("big", Box(0.0, 40.0, 20.0, 50.0))
         val small = region("small", Box(9.0, 47.0, 10.0, 48.0))

@@ -123,6 +123,7 @@ fun Attribution(modifier: Modifier = Modifier) {
     if (!open) return
     AlertDialog(
         onDismissRequest = { open = false },
+        modifier = Modifier.exposeTags(),
         containerColor = Moss.colors.surface,
         title = { Text(stringResource(R.string.attribution_title)) },
         text = { Text(stringResource(R.string.attribution_text)) },
@@ -173,6 +174,7 @@ private fun PinEditor(pin: Pin, groups: List<String>, onSave: (Pin) -> Unit, onD
     val fallback = stringResource(R.string.pin)
     AlertDialog(
         onDismissRequest = onClose,
+        modifier = Modifier.exposeTags(),
         containerColor = Moss.colors.surface,
         title = { Text(stringResource(R.string.edit_pin)) },
         text = {

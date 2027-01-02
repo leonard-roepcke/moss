@@ -9,6 +9,7 @@ import kotlin.math.tan
 
 const val MAX_TILES_PER_DOWNLOAD = 3000
 private const val TOP_ZOOM = 14
+private const val DETAIL_ZOOM = 10
 
 data class Tile(val zoom: Int, val column: Int, val row: Int)
 
@@ -43,7 +44,8 @@ fun corridor(points: List<LatLon>, limit: Int = MAX_TILES_PER_DOWNLOAD): List<Ti
     val chosen = LinkedHashSet<Tile>()
     val dense = denser(points, 400.0).toList()
     for (zoom in 0..TOP_ZOOM) {
-        val level = dense.mapTo(LinkedHashSet()) { tileAt(it, zoom) }.flatMapTo(LinkedHashSet(), ::around)
+        val crossed = dense.mapTo(LinkedHashSet()) { tileAt(it, zoom) }
+        val level = if (zoom < DETAIL_ZOOM) crossed else crossed.flatMapTo(LinkedHashSet(), ::around)
         if (chosen.size + level.size > limit) break
         chosen += level
     }

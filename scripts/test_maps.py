@@ -1,18 +1,22 @@
+import argparse
 import functools
 import http.server
 import json
 import math
 import re
-import sys
+import subprocess
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 
-from device import Device
+from device import ADB, Device
 
 PACKAGE = "io.github.leonardroepcke.maps"
 START = f"am start -W -n {PACKAGE}/.MainActivity"
 DRIVES = json.loads(Path("scripts/maps_drives.json").read_text())
+APKS = "apps/maps/build/outputs/apk"
+SPEECH = "com.google.android.tts"
 Point = tuple[float, float]
 
 
@@ -74,11 +78,19 @@ def notice(device: Device) -> str:
     return found.group(1) if found else ""
 
 
+def install(device: Device, apk: str) -> None:
+    result = subprocess.run([ADB, "-s", device.serial, "install", "-r", apk], capture_output=True, text=True, timeout=180, check=False)
+    done = result.stdout + result.stderr
+    device.check(f"{Path(apk).name} is installed", "Success" in done)
+    if "Success" not in done:
+        raise SystemExit(done)
+
+
 def prepare(device: Device, apk: str) -> None:
     device.wait_for_boot()
     device.shell("settings put global hide_error_dialogs 1")
     device.adb("uninstall", PACKAGE)
-    print(device.adb("install", apk).decode().strip())
+    install(device, apk)
     for permission in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"):
         device.shell(f"pm grant {PACKAGE} android.permission.{permission}")
     device.shell("appops set com.android.shell android:mock_location allow")
@@ -87,30 +99,175 @@ def prepare(device: Device, apk: str) -> None:
     device.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
 
 
+def internet(device: Device, on: bool) -> None:
+    wanted = "enable" if on else "disable"
+    device.shell(f"svc wifi {wanted}; svc data {wanted}; cmd connectivity airplane-mode {'disable' if on else 'enable'}")
+    for _ in range(40):
+        if ("1 received" in device.shell("ping -c1 -W1 1.1.1.1")) == on:
+            return
+        time.sleep(1)
+
+
 def download(device: Device) -> None:
     device.shell(START)
     device.tap("saved")
     device.tap("download-konstanz")
     device.check("Konstanz is downloaded", device.find("delete-konstanz", 60) is not None)
     device.shot("saved")
-    device.shell("svc wifi disable; svc data disable; cmd connectivity airplane-mode enable")
-    time.sleep(1)
+    internet(device, False)
     device.check("the phone is offline", "1 received" not in device.shell("ping -c1 -W1 1.1.1.1"))
+
+
+def use_release(device: Device, apk: str) -> None:
+    install(device, apk)
+    device.shell(f"am force-stop {PACKAGE}")
+    device.shell(START)
+    device.tap("saved")
+    device.check("the minified release keeps the region", device.find("delete-konstanz") is not None)
     device.tap("back")
+    starts = []
+    for _ in range(3):
+        device.shell(f"am force-stop {PACKAGE}")
+        starts += re.findall(r"TotalTime: (\d+)", device.shell(START))
+    print("cold starts in ms", starts)
 
 
-def find_places(device: Device) -> None:
+def home(device: Device) -> None:
+    device.shell(START)
+    for _ in range(5):
+        if device.find("search", 1) and not device.find("spot-card", 1):
+            return
+        device.shell("input keyevent KEYCODE_BACK")
+        time.sleep(0.5)
+
+
+def type_fast(device: Device) -> None:
     device.tap("search")
-    device.shell("input text 'reichenaustr%s37'")
-    device.check("an address is found offline", device.find("Reichenaustraße 37") is not None)
+    for word in ("reichenaustr", "universitaet", "hafenstrasse"):
+        device.shell(f"input text '{word}'")
+        time.sleep(1)
+        typed = text_of(device, "query")
+        device.check(f"every letter of {word} is kept", typed == word)
+        device.shell("input keyevent " + " ".join(["KEYCODE_DEL"] * (len(typed) + 1)))
+    home(device)
+
+
+def save_place(device: Device, query: str, name: str) -> None:
+    device.tap("search")
+    device.shell(f"input text '{query}'")
+    device.check(f"{name} is found offline", device.find(name) is not None)
     device.shot("search")
     device.tap("found")
-    device.check("the place opens", "Reichenaustra" in text_of(device, "spot-name"))
-    device.shot("place")
+    device.check(f"{name} opens", name in text_of(device, "spot-name"))
     device.tap("save-pin")
+    device.shot("pin-editor")
     device.tap("pin-save")
-    device.check("a pin is saved", device.find("Edit") is not None)
-    device.shell("input keyevent KEYCODE_BACK")
+    device.check(f"{name} is saved as a pin", device.find("Edit") is not None)
+    device.shot("place")
+    home(device)
+
+
+def pin_to_pin(device: Device) -> None:
+    device.tap("saved")
+    device.tap("pin-1")
+    device.tap("directions")
+    device.tap("plan-from")
+    device.tap("pick-pin-2")
+    device.tap("mode-FOOT")
+    device.check("a route from pin to pin is calculated offline", device.find("route-time") is not None)
+    device.tap("steps")
+    device.check("the steps are listed", device.find("step-list") is not None)
+    device.shot("steps")
+    home(device)
+
+
+def links(device: Device) -> None:
+    link(device, "geo:47.6634,9.1759?q=47.6634,9.1759(Minster)")
+    device.check("a geo link opens a place", "Minster" in text_of(device, "spot-name"))
+    link(device, "moss://maps/show?query=Hafenstrasse")
+    device.check("a search link fills in the search", text_of(device, "query") == "Hafenstrasse")
+    home(device)
+    device.shell(place(DRIVES["car"]["line"][0]))
+    link(device, "moss://maps/show?lat=47.7819&lon=9.6127&label=Ravensburg")
+    device.shell(place(DRIVES["car"]["line"][0]))
+    device.tap("directions")
+    device.check("outside the region the app asks first", device.find("route-online") is not None)
+    device.shot("outside")
+
+
+def voice(device: Device) -> None:
+    device.shell(place(DRIVES["car"]["line"][0]))
+    link(device, "moss://maps/show?lat=47.6634&lon=9.1759&label=Minster")
+    device.tap("directions")
+    device.tap("start")
+    device.find("arrival")
+    device.check("the voice is off at first", "Turn voice on" in device.screen())
+    device.shell(f"pm disable-user --user 0 {SPEECH}")
+    device.tap("voice")
+    device.check("a missing voice is explained", device.find("voice-missing") is not None)
+    device.shot("voice-missing")
+    device.tap("voice-close")
+    device.shell(f"pm enable {SPEECH}")
+    device.adb("logcat", "-c")
+    device.tap("voice")
+    time.sleep(4)
+    drive(device, walk([tuple(point) for point in DRIVES["car"]["line"]], 14)[:12])
+    device.check("directions are spoken", "Speaking" in device.shell("logcat -d -s Maps:I"))
+    device.tap("voice")
+    device.tap("stop")
+
+
+def online(device: Device) -> None:
+    internet(device, True)
+    link(device, "moss://maps/show?lat=47.7819&lon=9.6127&label=Ravensburg")
+    device.tap("directions")
+    device.tap("mode-CAR")
+    device.tap("route-online")
+    device.check("a route outside is calculated online", device.find("route-time", 20) is not None)
+    device.shot("online-route")
+    device.tap("save-route")
+    home(device)
+    device.tap("saved")
+    device.check("the route is saved", wait_until(lambda: saved(device.screen()), 90))
+    device.shot("saved-route")
+    internet(device, False)
+    device.tap("trip-1")
+    device.check("the saved route opens offline", device.find("route-time") is not None)
+    time.sleep(3)
+    device.shot("saved-route-offline")
+    internet(device, True)
+    link(device, "moss://maps/show?query=Marienplatz%20Muenchen")
+    device.tap("search-online")
+    device.check("a place is found online", wait_until(lambda: "nchen" in device.screen().replace("Muenchen", ""), 20))
+    device.shot("search-online")
+    home(device)
+    internet(device, False)
+
+
+def saved(screen: str) -> bool:
+    return "Ravensburg" in screen and "ProgressBar" not in screen and "Not complete" not in screen
+
+
+def wait_until(ready: Callable[[], bool], seconds: int) -> bool:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if ready():
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def night(device: Device) -> None:
+    for name, mode in (("dark", "yes"), ("light", "no")):
+        device.shell(f"cmd uimode night {mode}")
+        link(device, "moss://maps/show?lat=47.6634&lon=9.1759&label=Minster")
+        time.sleep(5)
+        device.shot(name)
+        corner = device.adb("exec-out", "screencap")
+        device.check(f"the map is drawn in {name}", len(set(corner[len(corner) // 3 : len(corner) // 2 : 4001])) > 8)
+        device.tap("saved")
+        device.shot(f"saved-{name}")
+        device.tap("back")
 
 
 def navigate(device: Device, name: str) -> None:
@@ -164,21 +321,33 @@ def finish_locked(device: Device, name: str) -> None:
 
 
 def main() -> None:
-    device = Device(sys.argv[1], Path("build/shots-maps"))
-    serve(Path(sys.argv[2] if len(sys.argv) > 2 else "build/geo/out"))
-    prepare(device, "apps/maps/build/outputs/apk/debug/maps-debug.apk")
+    wanted = argparse.ArgumentParser()
+    wanted.add_argument("serial")
+    wanted.add_argument("--data", type=Path, default=Path("build/geo/out"))
+    wanted.add_argument("--full", action="store_true")
+    options = wanted.parse_args()
+    device = Device(options.serial, Path("build/shots-maps"))
+    serve(options.data)
+    prepare(device, f"{APKS}/debug/maps-debug.apk")
     download(device)
-    find_places(device)
-    for name in ("car", "bike"):
+    use_release(device, f"{APKS}/release/maps-release.apk")
+    type_fast(device)
+    save_place(device, "reichenaustrasse%s37", "Reichenaustraße 37")
+    save_place(device, "hafenstrasse%s6", "Hafenstraße 6")
+    pin_to_pin(device)
+    links(device)
+    voice(device)
+    for name in ("car", "bike") if options.full else ("car",):
         navigate(device, name)
         finish_locked(device, name)
-    device.shell("cmd uimode night yes")
-    time.sleep(5)
-    device.shot("dark")
+    if options.full:
+        online(device)
+    night(device)
     crashes = device.shell("logcat -d -b crash")
     device.check("no crashes", PACKAGE not in crashes)
     if device.failures:
-        print(crashes[:3000], device.shell("logcat -d -s Maps:*")[-1500:])
+        print(crashes[:3000], re.findall(r"[IW] Maps *: [^\t].*", device.shell("logcat -d -s Maps:*"))[-15:])
+        print("failed:", device.failures)
     raise SystemExit(len(device.failures))
 
 

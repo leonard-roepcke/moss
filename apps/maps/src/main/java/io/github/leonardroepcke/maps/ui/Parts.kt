@@ -18,6 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -29,6 +32,9 @@ import io.github.leonardroepcke.maps.R
 import io.github.leonardroepcke.moss.ui.Moss
 import io.github.leonardroepcke.moss.ui.Radius
 import io.github.leonardroepcke.moss.ui.Space
+
+@OptIn(ExperimentalComposeUiApi::class)
+fun Modifier.exposeTags(): Modifier = semantics { testTagsAsResourceId = true }
 
 @Composable
 fun Panel(modifier: Modifier = Modifier, color: Color = Moss.colors.surface, content: @Composable () -> Unit) {
