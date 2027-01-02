@@ -1,0 +1,40 @@
+<resources>
+    <string name="app_name">CPR</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="mode_metronome">Metronome</string>
+    <string name="hint_metronome">Beat only, every 5th is higher</string>
+    <string name="hint_30_2">30 compressions, then 5 s pause for 2 breaths</string>
+    <string name="hint_15_2">15 compressions, then 5 s pause for 2 breaths</string>
+    <string name="hint_10_1">10 compressions, breath while the beat continues</string>
+    <string name="rate">110 per minute</string>
+    <string name="compressions">Compressions</string>
+    <string name="breathe_one">Breathe</string>
+    <string name="breathe_of">Breathe %1$d/%2$d</string>
+    <string name="cycle">Cycle %1$d</string>
+    <string name="volume_raise">Volume to maximum</string>
+    <string name="volume_is_max">Volume is at maximum</string>
+    <string name="sessions">Sessions</string>
+    <string name="no_sessions">No sessions yet</string>
+    <string name="back">Back</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_question">Delete this session?</string>
+    <string name="aid">An aid, not a replacement for training.</string>
+    <string name="beats_note">Counts the beats, not real compressions.</string>
+    <string name="session_runs">CPR metronome is running</string>
+    <string name="running_session">Running session</string>
+    <string name="interrupted">Ended unexpectedly</string>
+    <plurals name="cycles">
+        <item quantity="one">%1$d cycle</item>
+        <item quantity="other">%1$d cycles</item>
+    </plurals>
+    <plurals name="beats">
+        <item quantity="one">%1$d beat</item>
+        <item quantity="other">%1$d beats</item>
+    </plurals>
+    <plurals name="breaths">
+        <item quantity="one">%1$d breath signal</item>
+        <item quantity="other">%1$d breath signals</item>
+    </plurals>
+</resources>

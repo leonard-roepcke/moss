@@ -24,6 +24,7 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 build-agp = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
 build-compose = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
 build-detekt = { group = "dev.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
+serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version = "1.9.0" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
