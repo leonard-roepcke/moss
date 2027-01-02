@@ -24,9 +24,15 @@ def seconds_until(device: Device, moment: datetime) -> float:
     return (moment - now).total_seconds()
 
 
+def planned(device: Device) -> bool:
+    return f"{PACKAGE}/.ring.RingReceiver" in device.shell(f"dumpsys alarm | grep {PACKAGE}")
+
+
 def save_alarm(device: Device) -> None:
     device.find("Save", 20)
     device.tap("Save")
+    time.sleep(2)
+    device.check("the alarm is planned", planned(device))
     if device.failures:
         raise SystemExit("no alarm was saved, nothing to test")
 

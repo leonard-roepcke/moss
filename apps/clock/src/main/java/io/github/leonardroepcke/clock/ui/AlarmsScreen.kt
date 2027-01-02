@@ -26,7 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +52,7 @@ fun AlarmsScreen(
     onChange: (Long, (Alarm) -> Alarm) -> Unit,
     onRemove: (Long) -> Unit,
 ) {
-    var edited by remember { mutableStateOf<Alarm?>(null) }
+    var edited by rememberSaveable { mutableStateOf<Alarm?>(null) }
     LaunchedEffect(draft) {
         if (draft == null) return@LaunchedEffect
         edited = draft
@@ -106,8 +106,8 @@ private fun AlarmCard(alarm: Alarm, onOpen: () -> Unit, onEnable: (Boolean) -> U
 @Composable
 private fun AlarmEditor(alarm: Alarm, onSave: (Alarm) -> Unit, onDelete: () -> Unit, onClose: () -> Unit) {
     val picker = rememberTimePickerState(alarm.time.hour, alarm.time.minute, is24Hour = true)
-    var label by remember { mutableStateOf(alarm.label) }
-    var days by remember { mutableStateOf(alarm.days) }
+    var label by rememberSaveable { mutableStateOf(alarm.label) }
+    var days by rememberSaveable { mutableStateOf(alarm.days) }
     AlertDialog(
         onDismissRequest = onClose,
         containerColor = Moss.colors.surface,

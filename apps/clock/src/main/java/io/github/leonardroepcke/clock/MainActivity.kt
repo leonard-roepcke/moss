@@ -65,7 +65,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) follow(intent) else tab = savedInstanceState.getInt("tab")
+        tab = savedInstanceState?.getInt("tab") ?: 0
+        if (savedInstanceState?.getBoolean("unread") != false) follow(intent)
         setContent { MossTheme { ClockScreen() } }
     }
 
@@ -82,6 +83,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt("tab", tab)
+        outState.putBoolean("unread", request != null)
     }
 
     private fun follow(intent: Intent) {
