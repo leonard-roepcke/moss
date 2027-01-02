@@ -89,7 +89,10 @@ def main() -> None:
     device = Device(sys.argv[1], ROOT / "build/shots")
     wait_for_boot(device)
     print(device.adb("root").decode().strip())
+    device.adb("wait-for-device")
     time.sleep(3)
+    if "uid=0" not in device.shell("id"):
+        raise SystemExit("this benchmark needs a root shell")
     device.shell("settings put global hide_error_dialogs 1; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; logcat -G 4M")
     device.adb("uninstall", PACKAGE)
     print(device.adb("install", "-g", sys.argv[2]).decode().strip())

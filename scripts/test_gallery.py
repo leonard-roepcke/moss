@@ -45,7 +45,7 @@ def with_exif(jpeg: bytes, turn: int, latitude: float, longitude: float) -> byte
 def make_pictures(folder: Path) -> None:
     ffmpeg("-f", "lavfi", "-i", "testsrc2=size=4000x3000", "-frames:v", "1", "-q:v", "4", str(folder / "a.jpg"))
     (folder / "a.jpg").write_bytes(with_exif((folder / "a.jpg").read_bytes(), 6, 47.6603, 9.1758))
-    ffmpeg("-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=4", "-pix_fmt", "yuv420p", str(folder / "b.mp4"))
+    ffmpeg("-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=20", "-pix_fmt", "yuv420p", str(folder / "b.mp4"))
     ffmpeg("-f", "lavfi", "-i", "gradients=size=1200x900:speed=0.0001:seed=5", "-frames:v", "3", str(folder / "c%d.jpg"))
     ffmpeg("-f", "lavfi", "-i", "mandelbrot=size=600x450:rate=2:end_pts=60", "-vf", "hue=H=0.3*n", "-frames:v", "45", str(folder / "d%02d.jpg"))
     moment = NEWEST
@@ -143,10 +143,11 @@ def test_viewer(device: Device) -> None:
     time.sleep(1.5)
     device.shell("input swipe 900 1200 150 1200 250")
     device.check("swiping works after closing the details", device.find("play", 15) is not None)
-    device.tap("play")
-    time.sleep(2)
+    button = device.find("play") or (0, 0)
+    device.shell(f"input tap {button[0]} {button[1]}; sleep 4")
     device.shot("video")
-    device.check("the video plays", re.search(r'text="0:0[1-4] / 0:04"', device.screen()) is not None)
+    device.shell(f"input tap {button[0]} {button[1]}; sleep 1")
+    device.check("the video plays and pauses", re.search(r'text="0:(0[1-9]|1\d) / 0:20"', device.screen()) is not None)
     device.tap("favourite")
     back(device)
 
@@ -171,6 +172,8 @@ def test_groups(device: Device) -> None:
     hold_and_drag(device, (130, 1100), (410, 1100))
     device.tap("hide")
     device.check("hidden pictures leave the main view", shows(device, "48 pictures"))
+    stored = device.shell("content query --uri content://media/external/images/media --projection _display_name")
+    device.check("hiding changes no file", all(f"d{i:02d}.jpg" in stored for i in range(1, 46)))
     device.tap("tab-1")
     device.tap("album-Trip")
     device.check("the album holds three", shows(device, "3 pictures"))
@@ -180,6 +183,12 @@ def test_groups(device: Device) -> None:
 
 def test_trash(device: Device) -> None:
     device.tap("tab-0")
+    hold_and_drag(device, (680, 1100), (681, 1100))
+    device.tap("delete")
+    device.check("the system asks before deleting", device.find("Allow") is not None)
+    device.shot("delete-question")
+    device.tap("Deny")
+    device.check("refusing keeps the picture", shows(device, "48 pictures"))
     hold_and_drag(device, (680, 1100), (681, 1100))
     device.tap("delete")
     device.tap("Allow")
