@@ -6,6 +6,7 @@ My own Android apps on one shared base.
 |---|---|
 | Clock | Alarms, and any number of timers and stopwatches at the same time |
 | Cards | Learning cards with spaced repetition, synced with a GitHub repo |
+| Maps | Offline maps, search, pins and routes for car, bike and walking |
 | CPR | Resuscitation beat at 110 per minute, with breath signals for 30:2, 15:2 and 10:1 |
 | Store | Lists all my apps, installs and removes them, updates them in the background |
 

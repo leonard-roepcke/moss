@@ -6,6 +6,8 @@ One repo for Leonard's own Android apps (GrapheneOS, Kotlin, Compose, minSdk 29)
 - `build-logic/`: the plugins `moss.app`, `moss.library` and `moss.compose` (library with UI). SDK versions, signing, lint and shared dependencies live only here.
 - `core/ui`: Moss & Night theme and tokens. Every app gets it automatically.
 - `core/net`: HTTP with caching and downloads.
+- `core/link`: `moss://<app>/<action>?…` links between the apps. A link may open a screen or fill a form, never act without a tap.
+- `config/baseline/`: startup profile every app gets.
 - `apps/<name>`: one app. Package and application id are `io.github.leonardroepcke.<name>`.
 - `scripts/`: device tests, `python3 scripts/test_<name>.py <serial>`.
 
@@ -31,6 +33,8 @@ Create `apps/<name>/build.gradle.kts` with `plugins { id("moss.app") }`, a manif
 Several agents may work at once: run every Gradle call through `scripts/slot.sh build <command>` and every emulator session through `scripts/slot.sh device <command>`. One of each runs at a time, in the order of arrival.
 
 ## Release
+Map regions are built by the workflow `maps-regions` (input: region id from `apps/maps/regions/regions.json`) and published in the release `maps-regions`.
+
 Push the tag `<name>-v<version>`. CI tests, signs and publishes the APK; the store finds it by itself.
 
 Mosscalc is the exception: its source is private (`~/projects/abacus`). Its APK is built there, signed with the Moss key and uploaded by hand as release `mosscalc-v<version>`.

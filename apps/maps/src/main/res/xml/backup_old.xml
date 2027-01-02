@@ -1,0 +1,4 @@
+<full-backup-content>
+    <include domain="file" path="pins.json" />
+    <include domain="sharedpref" path="maps.xml" />
+</full-backup-content>

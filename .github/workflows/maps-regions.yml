@@ -1,0 +1,39 @@
+name: maps-regions
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: Region id from apps/maps/regions/regions.json
+        default: konstanz
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maps-regions
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REGION: ${{ inputs.region }}
+      TAG: maps-regions
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - run: uv run apps/maps/regions/build_region.py "$REGION" --work geo --memory 8g
+      - name: Publish the region
+        run: |
+          notes="Offline map, search and routing data for Moss Maps. © OpenStreetMap contributors, Open Database License. Map schema by OpenMapTiles."
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --latest=false --title "Maps regions" --notes "$notes"
+          gh release download "$TAG" -p regions.json -O old.json || echo "[]" > old.json
+          jq -s '.[1] as $new | [.[0][] | select(.id != $new.id)] + [$new]' old.json "geo/out/$REGION.json" > regions.json
+          jq -r '.files[].file' "geo/out/$REGION.json" | sed 's|^|geo/out/|' | xargs gh release upload "$TAG" --clobber
+          gh release upload "$TAG" regions.json --clobber
+          jq -r '.[].files[].file' regions.json > kept.txt
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -vxF regions.json | grep -vxFf kept.txt | xargs -r -n1 gh release delete-asset "$TAG" --yes
