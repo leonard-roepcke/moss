@@ -56,6 +56,18 @@ class ZoomTest {
     }
 
     @Test
+    fun `swiping changes the picture unless there is more of it to see`() {
+        val decide = { zoom: Zoom, travel: Travel -> nextMode(Mode.UNDECIDED, travel, zoom, fitted, 1000f, 20f) }
+        assertEquals(Mode.SWIPE, decide(Zoom(), Travel(1, -100f, 30f)))
+        assertEquals(Mode.PULL, decide(Zoom(), Travel(1, 10f, 100f)))
+        assertEquals(Mode.UNDECIDED, decide(Zoom(), Travel(1, 5f, 5f)))
+        assertEquals(Mode.ZOOM, decide(Zoom(2f), Travel(1, -100f, 0f)))
+        assertEquals(Mode.SWIPE, decide(Zoom(2f, -500f), Travel(1, -100f, 0f)))
+        assertEquals(Mode.ZOOM, decide(Zoom(), Travel(2, 0f, 0f)))
+        assertEquals(Mode.SWIPE, nextMode(Mode.SWIPE, Travel(2, 0f, 0f), Zoom(), fitted, 1000f, 20f))
+    }
+
+    @Test
     fun `small helpers`() {
         assertEquals(PlaceOnMap(47.6603, 9.1758), placeFromText("+47.6603+009.1758/"))
         assertNull(placeFromText("nowhere"))

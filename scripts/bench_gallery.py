@@ -37,6 +37,28 @@ def ui_times(device: Device) -> list[float]:
     return [(int(row[end]) - int(row[begin])) / 1e6 for row in rows[1:] if row[0] == "0"]
 
 
+def pinch(device: Device, start: int, end: int) -> None:
+    nodes = device.shell("getevent -pl").split("add device")
+    node = next(re.search(r"/dev/input/event\d+", part).group() for part in nodes if "ABS_MT_SLOT" in part)
+    lines = []
+    for step in range(13):
+        gap = start + (end - start) * step // 12
+        for slot, side in enumerate((-1, 1)):
+            lines.append(f"sendevent {node} 3 47 {slot}")
+            if step == 0:
+                lines.append(f"sendevent {node} 3 57 {slot + 10}")
+            lines.append(f"sendevent {node} 3 53 16384; sendevent {node} 3 54 {16384 + side * gap}")
+            lines.append(f"sendevent {node} 3 58 1024")
+        lines.append(f"sendevent {node} 0 0 0")
+    halfway = len(lines) * 3 // 4
+    device.shell("; ".join(lines[:halfway]))
+    device.shot(f"pinch-{start}-half")
+    device.shell("; ".join(lines[halfway:]))
+    device.shell(f"sendevent {node} 3 47 0; sendevent {node} 3 57 4294967295; sendevent {node} 3 47 1; sendevent {node} 3 57 4294967295; sendevent {node} 0 0 0")
+    time.sleep(1.5)
+    device.shot(f"pinch-{start}-done")
+
+
 def measure(device: Device, density: int) -> None:
     device.shell(f"am force-stop {PACKAGE}")
     folder = PREFERENCES.rpartition("/")[0]
@@ -48,8 +70,9 @@ def measure(device: Device, density: int) -> None:
     device.shot(f"bench-{COLUMNS[density]}")
     device.shell(f"dumpsys gfxinfo {PACKAGE} reset")
     times = []
-    for _ in range(6):
-        device.shell("input swipe 500 1900 500 500 90; sleep 1.2")
+    for i in range(8):
+        way = "500 1900 500 500" if i < 4 else "500 500 500 1900"
+        device.shell(f"input swipe {way} 90; sleep 1.2")
         times += ui_times(device)
     report = device.shell(f"dumpsys gfxinfo {PACKAGE}")
     wanted = ("Total frames rendered", "Janky frames:", "50th percentile", "90th percentile", "99th percentile")
@@ -78,6 +101,11 @@ def main() -> None:
     print("cache", device.shell(f"du -sh /data/data/{PACKAGE}/files").strip())
     for density in COLUMNS:
         measure(device, density)
+    pinch(device, 1500, 9000)
+    pinch(device, 9000, 4000)
+    print("density after pinching", re.findall(r'density" value="(\d)', device.shell(f"cat {PREFERENCES}")))
+    crashes = device.shell("logcat -d -b crash")
+    print("crashed" if PACKAGE in crashes else "no crashes", crashes[:3000] if PACKAGE in crashes else "")
 
 
 main()

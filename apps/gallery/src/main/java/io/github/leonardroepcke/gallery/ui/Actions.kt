@@ -8,7 +8,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -81,19 +80,13 @@ class Actions(
     }
 
     fun openWith(media: Media, action: String) {
-        val access = Intent.FLAG_GRANT_READ_URI_PERMISSION or if (action == Intent.ACTION_EDIT) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0
-        val intent = Intent(action).setDataAndType(media.uri, media.mime).addFlags(access)
+        val intent = Intent(action).setDataAndType(media.uri, media.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         start(Intent.createChooser(intent, null))
     }
 
     fun showsMaps(): Boolean = Intent(Intent.ACTION_VIEW, "moss://maps/show".toUri()).resolveActivity(context.packageManager) != null
 
     fun showOnMap(place: PlaceOnMap, label: String) = start(Intent(Intent.ACTION_VIEW, mapLink(place, Uri.encode(label)).toUri()))
-
-    fun openDeleteSetting() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        start(Intent(Settings.ACTION_REQUEST_MANAGE_MEDIA, "package:${context.packageName}".toUri()))
-    }
 
     fun say(text: String, undo: (() -> Unit)? = null) {
         scope.launch {

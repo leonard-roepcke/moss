@@ -166,7 +166,7 @@ private fun RowScope.SelectionBar(count: Int, onClose: () -> Unit) {
 
 @Composable
 fun ActionBar(entries: List<BarAction>) {
-    Row(Modifier.fillMaxWidth().background(Moss.colors.background.copy(alpha = 0.94f)).navigationBarsPadding().height(actionsHeight)) {
+    Row(Modifier.fillMaxWidth().background(Moss.colors.background).navigationBarsPadding().height(actionsHeight)) {
         entries.forEach { entry ->
             val tint = if (entry.danger) Moss.colors.danger else Moss.colors.ink
             Column(

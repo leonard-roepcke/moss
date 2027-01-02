@@ -1,7 +1,6 @@
 package io.github.leonardroepcke.gallery.ui
 
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -56,7 +55,6 @@ import io.github.leonardroepcke.gallery.core.relink
 import io.github.leonardroepcke.gallery.core.renameAlbum
 import io.github.leonardroepcke.gallery.data.Access
 import io.github.leonardroepcke.gallery.data.decodeLibrary
-import io.github.leonardroepcke.gallery.data.deletesQuietly
 import io.github.leonardroepcke.gallery.data.encodeLibrary
 import io.github.leonardroepcke.gallery.data.photoPermissions
 import io.github.leonardroepcke.moss.ui.Moss
@@ -160,12 +158,8 @@ private fun settingsEntries(gallery: Gallery): List<MenuEntry> {
             gallery.change { it.merge(loaded.relink(gallery.media.value.orEmpty(), foreign = true)) }
         }
     }
-    val quiet = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.deletesQuietly()
-    return listOfNotNull(
+    return listOf(
         MenuEntry(if (series) R.string.ungroup_series else R.string.group_series, "series") { gallery.groupSeries(!series) },
-        if (quiet) null else MenuEntry(R.string.delete_quietly, "delete-quietly") {
-            context.startActivity(Intent(Settings.ACTION_REQUEST_MANAGE_MEDIA, "package:${context.packageName}".toUri()))
-        },
         MenuEntry(R.string.export_albums, "export") { export.launch("gallery-albums.json") },
         MenuEntry(R.string.import_albums, "import") { import.launch(arrayOf("application/json", "application/octet-stream")) },
     )

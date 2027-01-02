@@ -97,8 +97,15 @@ private fun LazyGridScope.line(tag: String, icon: ImageVector, title: Int, count
 private fun AlbumCard(gallery: Gallery, cover: Cover, name: String, onClick: () -> Unit) {
     Column(Modifier.clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).testTag("album-$name"), Arrangement.spacedBy(Space.xs)) {
         CoverImage(gallery, cover.first, Modifier.fillMaxWidth().aspectRatio(1f))
-        Text(name, color = Moss.colors.ink, style = Moss.type.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("${cover.count}", color = Moss.colors.muted, style = Moss.type.labelMedium)
+        Text(
+            name,
+            Modifier.padding(horizontal = Space.xs),
+            color = Moss.colors.ink,
+            style = Moss.type.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text("${cover.count}", Modifier.padding(Space.xs, 0.dp, Space.xs, Space.xs), color = Moss.colors.muted, style = Moss.type.labelMedium)
     }
 }
 
@@ -108,6 +115,11 @@ private fun NewCard(onClick: () -> Unit) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(Moss.colors.surfaceMuted), Alignment.Center) {
             Icon(Icons.plus, null, tint = Moss.colors.accent)
         }
-        Text(stringResource(R.string.new_album), color = Moss.colors.ink, style = Moss.type.titleSmall)
+        Text(
+            stringResource(R.string.new_album),
+            Modifier.padding(Space.xs, 0.dp, Space.xs, Space.xs),
+            color = Moss.colors.ink,
+            style = Moss.type.titleSmall,
+        )
     }
 }

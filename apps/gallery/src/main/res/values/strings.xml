@@ -32,7 +32,6 @@
     <string name="delete_forever">Delete forever</string>
     <string name="restore">Restore</string>
     <string name="recently_deleted">Recently deleted</string>
-    <string name="delete_quietly">Delete without asking</string>
     <string name="undo">Undo</string>
     <string name="remove">Remove</string>
     <string name="new_album">New album</string>

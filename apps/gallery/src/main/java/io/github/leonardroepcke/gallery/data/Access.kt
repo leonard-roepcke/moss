@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.provider.MediaStore
 
 enum class Access { NONE, PARTIAL, FULL }
 
@@ -29,5 +28,3 @@ val photoPermissions: Array<String> = when {
         Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
     )
 }
-
-fun Context.deletesQuietly(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(this)

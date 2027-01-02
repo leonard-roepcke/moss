@@ -44,12 +44,15 @@ import androidx.compose.ui.viewinterop.AndroidView
 import io.github.leonardroepcke.gallery.Gallery
 import io.github.leonardroepcke.gallery.core.Box
 import io.github.leonardroepcke.gallery.core.Media
+import io.github.leonardroepcke.gallery.core.Mode
 import io.github.leonardroepcke.gallery.core.Tile
+import io.github.leonardroepcke.gallery.core.Travel
 import io.github.leonardroepcke.gallery.core.Zoom
 import io.github.leonardroepcke.gallery.core.around
 import io.github.leonardroepcke.gallery.core.centreSquare
 import io.github.leonardroepcke.gallery.core.fit
 import io.github.leonardroepcke.gallery.core.kept
+import io.github.leonardroepcke.gallery.core.nextMode
 import io.github.leonardroepcke.gallery.core.region
 import io.github.leonardroepcke.gallery.core.stored
 import io.github.leonardroepcke.gallery.core.tilesFor
@@ -195,26 +198,14 @@ private suspend fun PointerInputScope.zoomGestures(
     do {
         val event = awaitPointerEvent()
         travelled += event.calculatePan()
-        mode = nextMode(mode, event, travelled, state.zoom, fitted(), wide, viewConfiguration.touchSlop)
+        val travel = Travel(event.changes.count { it.pressed }, travelled.x, travelled.y)
+        mode = nextMode(mode, travel, state.zoom, fitted(), wide, viewConfiguration.touchSlop)
         event.changes.firstOrNull { it.id == down.id }?.let { tracker.addPosition(it.uptimeMillis, it.position) }
         if (mode == Mode.PULL) state.pull += event.calculatePan()
         if (mode == Mode.ZOOM) state.zoom = moved(state.zoom, event, maxScale(), fitted(), wide, high)
         if (mode == Mode.PULL || mode == Mode.ZOOM) event.changes.forEach { it.consume() }
     } while (event.changes.any { it.pressed })
     if (mode == Mode.PULL || mode == Mode.ZOOM) onEnd(tracker.calculateVelocity().let { Offset(it.x, it.y) })
-}
-
-private enum class Mode { UNDECIDED, ZOOM, PULL, SWIPE }
-
-private fun nextMode(mode: Mode, event: PointerEvent, travelled: Offset, zoom: Zoom, fitted: Box, width: Float, slop: Float): Mode {
-    val fingers = event.changes.count { it.pressed }
-    if (fingers >= 2 && mode != Mode.PULL && mode != Mode.SWIPE) return Mode.ZOOM
-    if (mode != Mode.UNDECIDED || travelled.getDistance() < slop) return mode
-    val sideways = abs(travelled.x) > abs(travelled.y)
-    if (zoom.scale <= 1.01f) return if (sideways) Mode.SWIPE else Mode.PULL
-    val room = maxOf((fitted.width * zoom.scale - width) / 2, 0f)
-    val atEdge = if (travelled.x > 0) zoom.panX >= room - 1 else zoom.panX <= 1 - room
-    return if (sideways && atEdge) Mode.SWIPE else Mode.ZOOM
 }
 
 private fun moved(zoom: Zoom, event: PointerEvent, maxScale: Float, fitted: Box, width: Float, height: Float): Zoom {
