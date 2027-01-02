@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
 import urllib.request
 from pathlib import Path
 
@@ -22,14 +23,25 @@ PLANETILER_SHA256 = "ded5291e8236268d99f7be7679896e68ab5c3a16196a92dfa0c218b9db9
 GEOFABRIK = "https://download.geofabrik.de"
 
 
-def fetch(url: str, target: Path) -> Path:
-    if not target.exists():
-        part = target.with_suffix(".part")
-        request = urllib.request.Request(url, headers={"User-Agent": "moss-region-builder"})
-        with urllib.request.urlopen(request) as source, part.open("wb") as sink:
-            shutil.copyfileobj(source, sink, 1 << 20)
-        part.rename(target)
-    return target
+def save(url: str, target: Path) -> None:
+    request = urllib.request.Request(url, headers={"User-Agent": "moss-region-builder"})
+    with urllib.request.urlopen(request, timeout=60) as source, target.open("wb") as sink:
+        shutil.copyfileobj(source, sink, 1 << 20)
+
+
+def fetch(url: str, target: Path, pauses: tuple[int, ...] = (10, 30, 60, 120)) -> Path:
+    if target.exists():
+        return target
+    part = target.with_suffix(".part")
+    for pause in pauses:
+        try:
+            save(url, part)
+            return part.rename(target)
+        except OSError as error:
+            print(f"{url} failed, next try in {pause} s: {error}", flush=True)
+            time.sleep(pause)
+    save(url, part)
+    return part.rename(target)
 
 
 def run(*command: str | Path) -> None:

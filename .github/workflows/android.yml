@@ -38,6 +38,13 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
+      - name: Install the NDK the app asks for
+        run: |
+          app="${GITHUB_REF_NAME%-v*}"
+          ndk=$(sed -n 's/.*ndkVersion = "\(.*\)".*/\1/p' "apps/$app/build.gradle.kts")
+          if [ -z "$ndk" ]; then exit 0; fi
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null || test -d "$ANDROID_HOME/ndk/$ndk"
+          test -d "$ANDROID_HOME/ndk/$ndk"
       - name: Build and publish the signed APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
