@@ -25,4 +25,6 @@
     <string name="minutes">%1$d min</string>
     <string name="once">Once</string>
     <string name="no_alarms">No alarms yet</string>
+    <string name="focus_too">Start focus in Fallow too</string>
+    <string name="focus_failed">Fallow did not start a focus session</string>
 </resources>

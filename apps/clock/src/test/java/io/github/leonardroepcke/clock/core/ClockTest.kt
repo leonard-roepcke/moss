@@ -96,6 +96,32 @@ class ClockTest {
     }
 
     @Test
+    fun anAlarmDueWhileATimerFiresStillRings() {
+        val alarm = at("2026-12-31T07:00+01:00").toInstant().toEpochMilli()
+        val state = ClockState().addAlarm(Alarm(0, "", LocalTime.of(7, 0))).addAlarm(Alarm(0, "", LocalTime.of(7, 1)))
+        assertEquals(setOf(1L), state.dueAlarms(alarm - 10, alarm + 50, berlin))
+        assertEquals(setOf(1L), state.dueAlarms(alarm, alarm + 50, berlin))
+        assertEquals(emptySet<Long>(), state.dueAlarms(alarm - 10, alarm - 5, berlin))
+        assertEquals(emptySet<Long>(), state.fire(setOf(1)).dueAlarms(alarm, alarm + 50, berlin))
+    }
+
+    @Test
+    fun anAlarmDueWhileThePhoneStartsRingsLate() {
+        val alarm = at("2026-12-31T07:00+01:00").toInstant().toEpochMilli()
+        val state = ClockState().addAlarm(Alarm(0, "Wake up", LocalTime.of(7, 0)))
+        assertEquals(setOf(1L), state.afterBoot(alarm, alarm + 60_000, berlin).ringingAlarms)
+        assertEquals(state, state.afterBoot(alarm, alarm - 60_000, berlin))
+        assertEquals(state, state.afterBoot(alarm, alarm + 3_600_000, berlin))
+        assertEquals(state, state.afterBoot(0, alarm, berlin))
+    }
+
+    @Test
+    fun aRestartEndsTheRingingFromBefore() {
+        val state = ClockState().addAlarm(Alarm(0, "", LocalTime.of(7, 0))).fire(setOf(1))
+        assertEquals(emptySet<Long>(), state.afterBoot(0, 1_000, berlin).ringingAlarms)
+    }
+
+    @Test
     fun snoozeSilencesEverythingAndRingsAgainLater() {
         val state = ClockState().addAlarm(Alarm(0, "Wake up", LocalTime.of(7, 0))).fire(setOf(1)).snooze(600_000, 5_000)
         assertTrue(state.ringingLabels(5_000).isEmpty())

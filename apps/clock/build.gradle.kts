@@ -3,5 +3,6 @@ plugins {
 }
 
 dependencies {
+    implementation(project(":core:link"))
     testImplementation(libs.json)
 }

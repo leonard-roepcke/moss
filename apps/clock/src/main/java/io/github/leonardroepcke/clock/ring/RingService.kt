@@ -20,7 +20,6 @@ import io.github.leonardroepcke.clock.clock
 import io.github.leonardroepcke.clock.core.ringingLabels
 import io.github.leonardroepcke.clock.core.silence
 import io.github.leonardroepcke.clock.core.snooze
-import java.io.IOException
 
 class RingService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -68,18 +67,8 @@ class RingService : Service() {
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
-        try {
-            player = MediaPlayer().apply {
-                setAudioAttributes(sound)
-                setDataSource(this@RingService, Settings.System.DEFAULT_ALARM_ALERT_URI)
-                setWakeMode(this@RingService, PowerManager.PARTIAL_WAKE_LOCK)
-                isLooping = true
-                prepare()
-                start()
-            }
-        } catch (error: IOException) {
-            Log.w("Clock", "Alarm sound is not readable, using a tone", error)
-            player = null
+        player = soundPlayer(sound)
+        if (player == null) {
             tone = ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME).apply { startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD) }
         }
         getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 500), 0), sound)
@@ -87,6 +76,23 @@ class RingService : Service() {
             clock.update { it.silence(System.currentTimeMillis()) }
             stopSelf()
         }, LONGEST_RING_MILLIS)
+    }
+
+    private fun soundPlayer(sound: AudioAttributes): MediaPlayer? {
+        val fresh = MediaPlayer()
+        return runCatching {
+            fresh.setAudioAttributes(sound)
+            fresh.setDataSource(this, Settings.System.DEFAULT_ALARM_ALERT_URI)
+            fresh.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
+            fresh.isLooping = true
+            fresh.prepare()
+            fresh.start()
+            fresh
+        }.getOrElse { error ->
+            Log.w("Clock", "Alarm sound is not readable, using a tone", error)
+            fresh.release()
+            null
+        }
     }
 
     companion object {

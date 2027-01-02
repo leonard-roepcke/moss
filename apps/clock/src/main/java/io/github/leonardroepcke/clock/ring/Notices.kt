@@ -18,6 +18,7 @@ private const val TIMER_TAG = "timer"
 class Notices(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
     private var shown: Map<Long, Timer> = emptyMap()
+    private val leftovers by lazy { manager.activeNotifications.filter { it.tag == TIMER_TAG }.map { it.id.toLong() }.toSet() }
 
     init {
         val ringing = NotificationChannel(RINGING, context.getString(R.string.channel_ringing), NotificationManager.IMPORTANCE_HIGH)
@@ -29,7 +30,7 @@ class Notices(private val context: Context) {
     fun showTimers(state: ClockState) {
         val now = System.currentTimeMillis()
         val wanted = state.timers.filter { it.running && !it.ringing(now) }.associateBy { it.id }
-        (shown.keys - wanted.keys).forEach { manager.cancel(TIMER_TAG, it.toInt()) }
+        (leftovers + shown.keys - wanted.keys).forEach { manager.cancel(TIMER_TAG, it.toInt()) }
         wanted.filter { (id, timer) -> shown[id] != timer }.forEach { (id, timer) -> manager.notify(TIMER_TAG, id.toInt(), countdown(timer)) }
         shown = wanted
     }

@@ -15,6 +15,11 @@ fun countdownText(millis: Long): String = clockText((millis.coerceAtLeast(0) + S
 
 fun stopwatchText(millis: Long): String = "${clockText(millis / SECOND)}.${(millis % SECOND / 10).padded()}"
 
+fun secondsToDigits(seconds: Long): String =
+    listOf(seconds / HOUR, seconds % HOUR / MINUTE, seconds % MINUTE).joinToString("") { it.padded() }.trimStart('0')
+
+fun wholeMinutes(millis: Long): Long = (millis + MINUTE * SECOND - 1) / (MINUTE * SECOND)
+
 fun digitsToMillis(digits: String): Long {
     val padded = digits.filter(Char::isDigit).takeLast(6).padStart(6, '0')
     val (hours, minutes, seconds) = padded.chunked(2).map(String::toLong)
