@@ -34,9 +34,20 @@ fun moveToFree(source: File, folder: File, wanted: String): File = synchronized(
 }
 
 fun renameIfFree(source: File, target: File): Boolean = synchronized(naming) {
-    if (existsHere(target) && !Files.isSameFile(source.toPath(), target.toPath())) return false
-    renameTo(source, target)
+    if (!existsHere(target)) return true.also { renameTo(source, target) }
+    if (source.name == target.name || !Files.isSameFile(source.toPath(), target.toPath())) return source.name == target.name
+    changeCase(source, target)
     return true
+}
+
+fun changeCase(source: File, target: File) {
+    val middle = moveToFree(source, folderOf(source), target.name + " (2)")
+    try {
+        renameTo(middle, target)
+    } catch (error: IOException) {
+        renameTo(middle, source)
+        throw error
+    }
 }
 
 fun syncFolders(root: File) {

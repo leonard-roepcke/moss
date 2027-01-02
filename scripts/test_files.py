@@ -140,6 +140,15 @@ def test_archives(device: Device) -> None:
     device.check("nothing escaped", not exists(device, "/sdcard/escaped.txt") and not exists(device, "/sdcard/Download/escaped.txt"))
 
 
+def test_rename(device: Device) -> None:
+    hold(device, "row-source")
+    device.tap("more")
+    device.tap("rename")
+    device.shell("input text Source")
+    device.tap("dialog-Rename")
+    device.check("changing only the case works", eventually(lambda: "Source" in device.shell(f"ls {HOME}").split()))
+
+
 def test_search(device: Device) -> None:
     device.tap("search")
     device.shell("input text letter")
@@ -152,7 +161,7 @@ def main() -> None:
     apk = sys.argv[2] if len(sys.argv) > 2 else "apps/files/build/outputs/apk/debug/files-debug.apk"
     device.wait_for_boot()
     prepare(device, apk)
-    for test in (test_access, test_folder, test_move, test_trash, test_archives, test_search):
+    for test in (test_access, test_folder, test_move, test_trash, test_archives, test_rename, test_search):
         test(device)
     crashes = device.shell("logcat -d -b crash")
     device.check("no crashes", PACKAGE not in crashes)

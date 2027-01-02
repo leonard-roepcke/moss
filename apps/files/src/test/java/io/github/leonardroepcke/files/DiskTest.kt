@@ -16,6 +16,7 @@ import io.github.leonardroepcke.files.disk.SourceChanged
 import io.github.leonardroepcke.files.disk.Stopped
 import io.github.leonardroepcke.files.disk.Transfer
 import io.github.leonardroepcke.files.disk.Trash
+import io.github.leonardroepcke.files.disk.changeCase
 import io.github.leonardroepcke.files.disk.copyTree
 import io.github.leonardroepcke.files.disk.deleteCopied
 import io.github.leonardroepcke.files.disk.deleteTree
@@ -322,6 +323,15 @@ class DiskTest {
         assertTrue(renameIfFree(source, File(root, "b.txt")))
         assertTrue(renameIfFree(File(root, "b.txt"), File(root, "b.txt")))
         assertEquals("a", File(root, "b.txt").readText())
+    }
+
+    @Test
+    fun changingOnlyTheCaseTakesAFreeNameInBetween() {
+        val source = write("fresh", "fresh")
+        write("Fresh (2)", "other")
+        changeCase(source, File(root, "Fresh"))
+        assertEquals(setOf("Fresh", "Fresh (2)"), root.list()!!.toSet())
+        assertEquals("fresh", File(root, "Fresh").readText())
     }
 
     @Test
