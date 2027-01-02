@@ -23,12 +23,15 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -80,9 +83,10 @@ fun Dialogs(model: FilesModel) {
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun DialogButton(title: Int, enabled: Boolean = true, danger: Boolean = false, onClick: () -> Unit) {
-    TextButton(onClick, Modifier.testTag("dialog-" + stringResource(title)), enabled = enabled) {
+    TextButton(onClick, Modifier.semantics { testTagsAsResourceId = true }.testTag("dialog-" + stringResource(title)), enabled = enabled) {
         if (danger) Text(stringResource(title), color = Moss.colors.danger) else Text(stringResource(title))
     }
 }

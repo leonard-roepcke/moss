@@ -25,11 +25,6 @@ import java.util.zip.ZipOutputStream
 
 private const val RESERVE = 1024L * 1024
 
-interface PartJournal {
-    fun add(path: String)
-    fun remove(path: String)
-}
-
 class Incoming(val name: String, val open: () -> InputStream)
 
 class Transfer(
@@ -37,6 +32,7 @@ class Transfer(
     private val journal: PartJournal,
     private val freeSpace: (File) -> Long = { it.usableSpace },
     private val now: () -> Long = System::currentTimeMillis,
+    private val canRename: (Step) -> Boolean = { true },
 ) {
     fun copy(steps: List<Step>, meter: Meter): Outcome = each(steps, { it.source }) { step ->
         copyStep(step, meter, check = false)
@@ -44,7 +40,7 @@ class Transfer(
 
     fun move(steps: List<Step>, meter: Meter): Outcome = each(steps, { it.source }) { step ->
         meter.begin(File(step.source).name)
-        if (!moveByRename(step)) deleteCopied(copyStep(step, meter, check = true))
+        if (!canRename(step) || !moveByRename(step)) deleteCopied(copyStep(step, meter, check = true))
     }
 
     fun save(items: List<Incoming>, folder: File, meter: Meter): Outcome = each(items, { it.name }) { item ->
@@ -142,7 +138,10 @@ class Transfer(
         val folder = folderOf(target)
         if (measure(listOf(step.source), meter).bytes > room(folder)) throw NoSpace()
         return withPart(folder) { part ->
-            copyTree(File(step.source), part, meter, check).also { place(part, target, step.replace) }
+            copyTree(File(step.source), part, meter, check).also {
+                val placed = place(part, target, step.replace)
+                if (check) syncFolders(placed)
+            }
         }
     }
 
@@ -154,13 +153,12 @@ class Transfer(
         false
     }
 
-    private fun place(part: File, target: File, replace: Boolean) {
+    private fun place(part: File, target: File, replace: Boolean): File {
         val folder = folderOf(target)
         val old = if (replace && existsHere(target)) trash.put(listOf(target.path), now()) else null
         old?.failures?.firstOrNull()?.let { throw IOException("EACCES: ${it.path}") }
-        val name = freeName(target.name, isRealFolder(part)) { existsHere(File(folder, it)) }
         try {
-            renameTo(part, File(folder, name))
+            return moveToFree(part, folder, target.name)
         } catch (error: IOException) {
             old?.trashed?.forEach { trash.restore(it) }
             throw error

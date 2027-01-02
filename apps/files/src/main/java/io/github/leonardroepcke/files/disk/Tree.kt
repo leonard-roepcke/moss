@@ -1,7 +1,9 @@
 package io.github.leonardroepcke.files.disk
 
+import io.github.leonardroepcke.files.core.freeName
 import java.io.File
 import java.io.IOException
+import java.nio.channels.FileChannel
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -9,6 +11,7 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributes
 
 data class Size(val bytes: Long, val items: Int)
@@ -21,6 +24,30 @@ fun isRealFolder(file: File): Boolean = Files.isDirectory(file.toPath(), LinkOpt
 
 fun renameTo(source: File, target: File) {
     Files.move(source.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
+}
+
+private val naming = Any()
+
+fun moveToFree(source: File, folder: File, wanted: String): File = synchronized(naming) {
+    val name = freeName(wanted, isRealFolder(source)) { existsHere(File(folder, it)) }
+    File(folder, name).also { renameTo(source, it) }
+}
+
+fun renameIfFree(source: File, target: File): Boolean = synchronized(naming) {
+    if (existsHere(target) && !Files.isSameFile(source.toPath(), target.toPath())) return false
+    renameTo(source, target)
+    return true
+}
+
+fun syncFolders(root: File) {
+    val folders = if (isRealFolder(root)) root.walk().onEnter(::isRealFolder).filter(::isRealFolder).toList() else emptyList()
+    (folders + folderOf(root)).forEach { folder ->
+        try {
+            FileChannel.open(folder.toPath(), StandardOpenOption.READ).use { it.force(true) }
+        } catch (_: IOException) {
+            return
+        }
+    }
 }
 
 fun measure(paths: List<String>, meter: Meter = Meter()): Size {

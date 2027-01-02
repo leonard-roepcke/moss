@@ -8,6 +8,7 @@ import io.github.leonardroepcke.files.core.SearchTable
 import io.github.leonardroepcke.files.core.Step
 import io.github.leonardroepcke.files.disk.FolderIndex
 import io.github.leonardroepcke.files.disk.Incoming
+import io.github.leonardroepcke.files.disk.Journal
 import io.github.leonardroepcke.files.disk.Meter
 import io.github.leonardroepcke.files.disk.PartJournal
 import io.github.leonardroepcke.files.disk.Reason
@@ -20,6 +21,7 @@ import io.github.leonardroepcke.files.disk.deleteCopied
 import io.github.leonardroepcke.files.disk.deleteTree
 import io.github.leonardroepcke.files.disk.indexOf
 import io.github.leonardroepcke.files.disk.readFolder
+import io.github.leonardroepcke.files.disk.renameIfFree
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -261,6 +263,74 @@ class DiskTest {
         val bytes = ByteArrayOutputStream().also(indexOf(items)::write).toByteArray()
         val again = FolderIndex().apply { read(ByteArrayInputStream(bytes)) }
         assertEquals(items, SearchTable(again.snapshot()).recent(5))
+    }
+
+    private fun afterAKill(contents: Set<String>) {
+        val copy = temporary.newFolder()
+        val state = File(copy, "state")
+        File(root, "work").copyRecursively(state)
+        val records = File(state, "journal")
+        records.listFiles().orEmpty().forEach { it.writeText(it.readText().replace(File(root, "work").path, state.path)) }
+        Journal(records).cleanUp()
+        val left = state.walk().filter { it.isFile }.map { it.readText() }.toSet()
+        assertEquals(emptySet<String>(), contents - left)
+        assertEquals(emptyList<File>(), state.walk().filter { it.name.startsWith(PART_PREFIX) }.toList())
+    }
+
+    @Test
+    fun beingKilledAtAnyPointLosesNothing() {
+        write("work/a/deep/x.txt", "new x")
+        write("work/a/y.txt", "new y")
+        write("work/t/a/x.txt", "old x")
+        write("work/b.txt", "b")
+        val contents = setOf("new x", "new y", "old x", "b")
+        var points = 0
+        val kill = { afterAKill(contents).also { points++ } }
+        val real = Journal(File(root, "work/journal"))
+        val probed = object : PartJournal {
+            override fun add(path: String) = real.add(path).also { kill() }
+
+            override fun remove(path: String) = kill().also { real.remove(path) }
+        }
+        val transfer = Transfer(Trash { File(root, "work").path }, probed, { Long.MAX_VALUE }, { 5 }, { false })
+        val meter = Meter { _, _ -> kill() }
+        assertEquals(1, transfer.move(listOf(step("work/a", "work/t/a", replace = true)), meter).done)
+        assertEquals(1, transfer.copy(listOf(step("work/b.txt", "work/t/b.txt")), meter).done)
+        assertEquals(1, transfer.zip(listOf(File(root, "work/t").path), File(root, "work/t.zip"), meter).done)
+        assertTrue(points > 10)
+        assertEquals("new x", File(root, "work/t/a/deep/x.txt").readText())
+        assertFalse(File(root, "work/a").exists())
+    }
+
+    @Test
+    fun aFullDiskWhileMovingLosesNothing() {
+        write("a/x.txt", "x".repeat(5000))
+        write("t/a", "old")
+        val full = failing(100, IOException("ENOSPC"))
+        val transfer = Transfer(trash, journal, { Long.MAX_VALUE }, { 5 }, { false })
+        assertEquals(Reason.FULL, transfer.move(listOf(step("a", "t/a", replace = true)), full).failures.single().reason)
+        assertEquals(5000, File(root, "a/x.txt").length())
+        assertEquals("old", File(root, "t/a").readText())
+    }
+
+    @Test
+    fun renamingNeverOverwrites() {
+        val source = write("a.txt", "a")
+        val target = write("other.txt", "other")
+        assertFalse(renameIfFree(source, target))
+        assertEquals("other", target.readText())
+        assertTrue(renameIfFree(source, File(root, "b.txt")))
+        assertTrue(renameIfFree(File(root, "b.txt"), File(root, "b.txt")))
+        assertEquals("a", File(root, "b.txt").readText())
+    }
+
+    @Test
+    fun equalNamesInsideAZipAreAllKept() {
+        val zip = zip("same.zip", "a/x" to "1", "a\\x" to "2", "b" to "3")
+        assertEquals(1, transfer().unzip(zip, root, Meter()).done)
+        assertEquals(setOf("1", "2"), File(root, "same/a").listFiles()!!.map { it.readText() }.toSet())
+        assertEquals(1, transfer().unzip(zip, root, Meter()).done)
+        assertEquals("3", File(root, "same (2)/b").readText())
     }
 
     @Test

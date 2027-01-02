@@ -18,6 +18,7 @@ import io.github.leonardroepcke.files.ui.FilesModel
 import io.github.leonardroepcke.files.ui.FilesUi
 import io.github.leonardroepcke.files.ui.incomingFrom
 import io.github.leonardroepcke.files.ui.screenOf
+import io.github.leonardroepcke.moss.link.mossLink
 import io.github.leonardroepcke.moss.ui.MossTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -59,11 +60,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent) {
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.mossLink("files")?.takeIf { it.action == "show" }?.let { link -> link["path"]?.let(model::openPath) ?: model.home() }
         when (intent.action) {
-            Intent.ACTION_VIEW -> {
-                val path = intent.data?.takeIf { it.isHierarchical }?.getQueryParameter("path")
-                if (path == null) model.home() else model.openPath(path)
-            }
             Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> lifecycleScope.launch {
                 val items = withContext(Dispatchers.IO) { incomingFrom(this@MainActivity, intent) }
                 if (items.isNotEmpty()) model.receive(items)

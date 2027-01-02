@@ -12,11 +12,10 @@ import io.github.leonardroepcke.files.disk.Failure
 import io.github.leonardroepcke.files.disk.Incoming
 import io.github.leonardroepcke.files.disk.Meter
 import io.github.leonardroepcke.files.disk.Outcome
-import io.github.leonardroepcke.files.disk.PartJournal
+import io.github.leonardroepcke.files.disk.Journal
 import io.github.leonardroepcke.files.disk.Stopped
 import io.github.leonardroepcke.files.disk.Transfer
 import io.github.leonardroepcke.files.disk.Trashed
-import io.github.leonardroepcke.files.disk.deleteTree
 import io.github.leonardroepcke.files.disk.measure
 import io.github.leonardroepcke.files.disk.reasonOf
 import kotlinx.coroutines.CoroutineScope
@@ -53,14 +52,14 @@ class Jobs(private val context: Context, private val scope: CoroutineScope, priv
     private val ids = AtomicLong()
     private val turn = Mutex()
     private val outbox = Channel<Event>(Channel.UNLIMITED)
-    private val journal = Journal(context)
+    private val journal = Journal(File(context.noBackupFilesDir, "parts"))
     private val transfer = Transfer(library.trash, journal)
 
     val running: StateFlow<List<Running>> = list.asStateFlow()
     val events = outbox.receiveAsFlow()
 
     init {
-        scope.launch(Dispatchers.IO) { turn.withLock { journal.cleanUp() } }
+        scope.launch(Dispatchers.IO) { turn.withLock { journal.cleanUp { Log.w("Files", "An unfinished copy could not be removed", it) } } }
     }
 
     fun copy(steps: List<Step>) = run(Action.COPY, steps.map { it.source }, steps.map { it.target }, steps.size) {
@@ -153,25 +152,4 @@ class Jobs(private val context: Context, private val scope: CoroutineScope, priv
     }
 
     private fun change(id: Long, next: (Running) -> Running) = list.update { all -> all.map { if (it.id == id) next(it) else it } }
-}
-
-private class Journal(context: Context) : PartJournal {
-    private val folder = File(context.noBackupFilesDir, "parts").apply { mkdirs() }
-
-    override fun add(path: String) = record(path).writeText(path)
-
-    override fun remove(path: String) {
-        record(path).delete()
-    }
-
-    fun cleanUp() = folder.listFiles().orEmpty().forEach { record ->
-        try {
-            deleteTree(File(record.readText()))
-            record.delete()
-        } catch (error: IOException) {
-            Log.w("Files", "An unfinished copy could not be removed", error)
-        }
-    }
-
-    private fun record(path: String) = File(folder, File(path).name)
 }

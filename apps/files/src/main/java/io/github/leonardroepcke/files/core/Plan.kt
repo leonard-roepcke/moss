@@ -4,6 +4,9 @@ enum class Choice { KEEP_BOTH, REPLACE, SKIP }
 
 data class Step(val source: String, val target: String, val replace: Boolean = false)
 
+fun unfinishedPart(record: String, path: String): String? =
+    path.takeIf { it.startsWith("/") && nameOf(it) == record && record.startsWith(PART_PREFIX) && record != PART_PREFIX }
+
 data class Plan(val conflicts: List<String>, val impossible: List<String>)
 
 fun checkPlan(sources: List<String>, folder: String, move: Boolean, exists: (String) -> Boolean): Plan {

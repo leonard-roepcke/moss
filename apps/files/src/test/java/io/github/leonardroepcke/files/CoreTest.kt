@@ -27,6 +27,7 @@ import io.github.leonardroepcke.files.core.safeParts
 import io.github.leonardroepcke.files.core.stackFor
 import io.github.leonardroepcke.files.core.stemOf
 import io.github.leonardroepcke.files.core.steps
+import io.github.leonardroepcke.files.core.unfinishedPart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -106,6 +107,15 @@ class CoreTest {
     fun aParentIsNeverReplacedByItsOwnChild() {
         val plan = checkPlan(listOf("/s/b/b"), "/s", move = true) { true }
         assertFalse(steps(listOf("/s/b/b"), "/s", plan, mapOf("/s/b/b" to Choice.REPLACE)).single().replace)
+    }
+
+    @Test
+    fun onlyARecordedPartIsEverCleanedUp() {
+        assertEquals("/s/.moss-part-1", unfinishedPart(".moss-part-1", "/s/.moss-part-1"))
+        listOf("", "/", "/s", "/s/photos", "/s/.moss-par", "/s/.moss-part-12", ".moss-part-1").forEach { path ->
+            assertNull(path, unfinishedPart(".moss-part-1", path))
+        }
+        assertNull(unfinishedPart("photos", "/s/photos"))
     }
 
     @Test

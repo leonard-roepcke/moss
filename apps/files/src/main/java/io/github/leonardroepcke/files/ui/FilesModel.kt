@@ -32,7 +32,7 @@ import io.github.leonardroepcke.files.disk.Incoming
 import io.github.leonardroepcke.files.disk.Reason
 import io.github.leonardroepcke.files.disk.Trashed
 import io.github.leonardroepcke.files.disk.existsHere
-import io.github.leonardroepcke.files.disk.renameTo
+import io.github.leonardroepcke.files.disk.renameIfFree
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -198,36 +198,35 @@ class FilesModel(application: Application, private val saved: SavedStateHandle) 
     }
 
     fun createFolder(parent: String, name: String) = change(File(parent, name)) { target ->
-        if (!target.mkdir()) throw IOException("Cannot create ${target.path}")
+        val free = !existsHere(target)
+        if (free && !target.mkdir()) throw IOException("Cannot create ${target.path}")
+        free
     }
 
-    fun rename(item: Item, name: String) {
-        val source = File(item.path)
-        change(File(item.parent, name), allowed = name.equals(item.entry.name, ignoreCase = true)) { target ->
-            renameTo(source, target)
-            library.dropNow(listOf(item.path))
-        }
+    fun rename(item: Item, name: String) = change(File(item.parent, name)) { target ->
+        renameIfFree(File(item.path), target).also { if (it) library.dropNow(listOf(item.path)) }
     }
 
-    private fun change(target: File, allowed: Boolean = false, work: (File) -> Unit) {
+    private fun change(target: File, work: (File) -> Boolean) {
         nameTaken = false
         viewModelScope.launch {
             val done = withContext(Dispatchers.IO) {
-                if (!allowed && existsHere(target)) return@withContext null
                 attempt { work(target) }.also { library.refreshParents(listOf(target.path)) }
             }
-            if (done == null) nameTaken = true else dialog = null
-            if (done == false) dialog = Dialog.Failed(listOf(Failure(target.path, Reason.OTHER)))
+            if (done == false) {
+                nameTaken = true
+                return@launch
+            }
+            dialog = if (done == null) Dialog.Failed(listOf(Failure(target.path, Reason.OTHER))) else null
             selected.clear()
             library.start()
         }
     }
 
-    private fun attempt(work: () -> Unit): Boolean = try {
+    private fun attempt(work: () -> Boolean): Boolean? = try {
         work()
-        true
     } catch (_: IOException) {
-        false
+        null
     }
 
     fun clearNameError() {

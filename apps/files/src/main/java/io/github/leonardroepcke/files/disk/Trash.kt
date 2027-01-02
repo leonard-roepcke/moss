@@ -94,8 +94,7 @@ class Trash(private val rootOf: (String) -> String?) {
         val original = File(trashed.original)
         val folder = folderOf(original)
         makeFolder(folder)
-        val target = File(folder, freeName(original.name, trashed.folder) { existsHere(File(folder, it)) })
-        renameTo(trashed.file, target)
+        val target = moveToFree(trashed.file, folder, original.name)
         dropIfEmpty(File(trashed.batch))
         return target.path
     }

@@ -5,7 +5,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -36,9 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -159,24 +161,25 @@ fun BoxScope.Scroller(state: LazyListState, count: Int) {
     }
     var dragged by remember { mutableStateOf<Float?>(null) }
     val thumb = 48.dp
+    val room = height - with(LocalDensity.current) { thumb.toPx() }
+    val drag = rememberDraggableState { amount ->
+        val next = ((dragged ?: 0f) + amount / room.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        dragged = next
+        scope.launch { state.scrollToItem((next * (count - 1)).toInt()) }
+    }
     Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(Space.xl).onSizeChanged { height = it.height }) {
         Box(
             Modifier
                 .offset { IntOffset(0, (((dragged ?: position).coerceIn(0f, 1f)) * (height - thumb.roundToPx())).toInt()) }
                 .size(Space.xl, thumb)
                 .testTag("scroller")
-                .pointerInput(count) {
-                    val room = { (height - thumb.toPx()).coerceAtLeast(1f) }
-                    detectVerticalDragGestures(
-                        onDragStart = { dragged = position.coerceIn(0f, 1f) },
-                        onDragEnd = { dragged = null },
-                        onDragCancel = { dragged = null },
-                    ) { _, amount ->
-                        val next = ((dragged ?: 0f) + amount / room()).coerceIn(0f, 1f)
-                        dragged = next
-                        scope.launch { state.scrollToItem((next * (count - 1)).toInt()) }
-                    }
-                },
+                .draggable(
+                    drag,
+                    Orientation.Vertical,
+                    startDragImmediately = true,
+                    onDragStarted = { dragged = position.coerceIn(0f, 1f) },
+                    onDragStopped = { dragged = null },
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(Space.xs, thumb).clip(RoundedCornerShape(Radius.xs)).background(Moss.colors.lineStrong))
